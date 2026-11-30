@@ -42,22 +42,31 @@ assert.equal(result.results[0].status, "blocked-no-trusted-specialist-adapter");
 
 // An unauthorized task must not invoke even a registered trusted adapter.
 let unauthorizedCalls = 0;
+let unauthorizedSupportCalls = 0;
 result = runBoundedEngineeringAgent({
   tasks: [{ ...task, implementationAuthorized: false }],
-  adapters: [{ ...adapter, propose: () => { unauthorizedCalls += 1; return adapter.propose(); } }],
+  adapters: [{ ...adapter,
+    supports: candidate => { unauthorizedSupportCalls += 1; return adapter.supports(candidate); },
+    propose: () => { unauthorizedCalls += 1; return adapter.propose(); }
+  }],
   readFile, writeFile, validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
 });
 assert.equal(unauthorizedCalls, 0);
+assert.equal(unauthorizedSupportCalls, 0);
 assert.equal(result.results[0].status, "blocked-implementation-not-authorized");
 assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
 
 // Missing authorization is fail-closed too.
 result = runBoundedEngineeringAgent({
   tasks: [{ taskId: "ai:missing-auth", domain: "ai" }],
-  adapters: [{ ...adapter, propose: () => { unauthorizedCalls += 1; return adapter.propose(); } }],
+  adapters: [{ ...adapter,
+    supports: candidate => { unauthorizedSupportCalls += 1; return adapter.supports(candidate); },
+    propose: () => { unauthorizedCalls += 1; return adapter.propose(); }
+  }],
   readFile, writeFile, validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
 });
 assert.equal(unauthorizedCalls, 0);
+assert.equal(unauthorizedSupportCalls, 0);
 assert.equal(result.results[0].status, "blocked-implementation-not-authorized");
 
 assert.throws(() => runBoundedEngineeringAgent({
@@ -73,6 +82,22 @@ assert.throws(() => runBoundedEngineeringAgent({
   tasks: [task], adapters: [{ ...adapter, propose: () => ({ patches: [{ file: "scripts/example.mjs", before: "missing", after: "new" }] }) }],
   readFile, writeFile, validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
 }), /precondition failed/);
+
+
+let failAfterWrite = true;
+const partiallyFailingWriter = (file, value) => {
+  files.set(file, value);
+  if (failAfterWrite) {
+    failAfterWrite = false;
+    throw new Error("simulated write failure after partial mutation");
+  }
+};
+assert.throws(() => runBoundedEngineeringAgent({
+  tasks: [task], adapters: [adapter], readFile,
+  writeFile: partiallyFailingWriter,
+  validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
+}), /simulated write failure/);
+assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\\n");
 
 const rotated = runBoundedEngineeringAgent({
   tasks: [task, { ...task, taskId: "robotics:pid", domain: "robotics", implementationAuthorized: true }],
