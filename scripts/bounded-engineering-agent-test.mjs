@@ -4,7 +4,7 @@ import { runBoundedEngineeringAgent } from "../evolution-engine/bounded-engineer
 const files = new Map([["scripts/example.mjs", "const answer = 1;\n"]]);
 const readFile = file => files.get(file);
 const writeFile = (file, value) => files.set(file, value);
-const task = { taskId: "ai:optimizer", domain: "ai", target: "Add a bounded optimizer" };
+const task = { taskId: "ai:optimizer", domain: "ai", target: "Add a bounded optimizer", implementationAuthorized: true };
 
 const adapter = {
   id: "test-ai-specialist",
@@ -40,6 +40,26 @@ result = runBoundedEngineeringAgent({
 });
 assert.equal(result.results[0].status, "blocked-no-trusted-specialist-adapter");
 
+// An unauthorized task must not invoke even a registered trusted adapter.
+let unauthorizedCalls = 0;
+result = runBoundedEngineeringAgent({
+  tasks: [{ ...task, implementationAuthorized: false }],
+  adapters: [{ ...adapter, propose: () => { unauthorizedCalls += 1; return adapter.propose(); } }],
+  readFile, writeFile, validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
+});
+assert.equal(unauthorizedCalls, 0);
+assert.equal(result.results[0].status, "blocked-implementation-not-authorized");
+assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
+
+// Missing authorization is fail-closed too.
+result = runBoundedEngineeringAgent({
+  tasks: [{ taskId: "ai:missing-auth", domain: "ai" }],
+  adapters: [{ ...adapter, propose: () => { unauthorizedCalls += 1; return adapter.propose(); } }],
+  readFile, writeFile, validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
+});
+assert.equal(unauthorizedCalls, 0);
+assert.equal(result.results[0].status, "blocked-implementation-not-authorized");
+
 assert.throws(() => runBoundedEngineeringAgent({
   tasks: [task], adapters: [{ ...adapter, propose: () => ({ patches: [{ file: "../package.json", before: "a", after: "b" }] }) }],
   readFile, writeFile, validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
@@ -55,7 +75,7 @@ assert.throws(() => runBoundedEngineeringAgent({
 }), /precondition failed/);
 
 const rotated = runBoundedEngineeringAgent({
-  tasks: [task, { ...task, taskId: "robotics:pid", domain: "robotics" }],
+  tasks: [task, { ...task, taskId: "robotics:pid", domain: "robotics", implementationAuthorized: true }],
   adapters: [], readFile, writeFile,
   validate: () => ({ passed: true }), diagnose: () => ({ retryable: false }),
   startIndex: 1
@@ -64,4 +84,4 @@ assert.equal(rotated.results[0].taskId, "robotics:pid");
 assert.equal(rotated.nextIndex, 0);
 assert.equal(rotated.deferredTasks, 1);
 
-console.log("PASS — bounded adapter execution, task rotation, patch allowlist, retries, rollback, budgets and human-review gate.");
+console.log("PASS — bounded adapter execution, explicit authorization, task rotation, patch allowlist, retries, rollback, budgets and human-review gate.");
