@@ -20,6 +20,7 @@ let result = runBoundedEngineeringAgent({
 assert.equal(result.results[0].status, "candidate-validated-pending-human-review");
 assert.equal(files.get("scripts/example.mjs"), "const answer = 2;\n");
 assert.equal(result.safety.automaticMerge, false);
+assert.equal(result.results[0].adapterId, "test-ai-specialist");
 
 files.set("scripts/example.mjs", "const answer = 1;\n");
 let attempts = 0;
@@ -33,6 +34,16 @@ result = runBoundedEngineeringAgent({
 assert.equal(attempts, 2);
 assert.equal(result.results[0].status, "blocked-validation-failed");
 assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
+
+// A passing callback without structured validation evidence must fail closed.
+result = runBoundedEngineeringAgent({
+  tasks: [task], adapters: [adapter], readFile, writeFile,
+  validate: () => ({ passed: true }),
+  diagnose: () => ({ retryable: false })
+});
+assert.equal(result.results[0].status, "blocked-validation-failed");
+assert.equal(result.results[0].failure.code, "validation-evidence-missing");
+assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\\n");
 
 result = runBoundedEngineeringAgent({
   tasks: [task], adapters: [], readFile, writeFile,
