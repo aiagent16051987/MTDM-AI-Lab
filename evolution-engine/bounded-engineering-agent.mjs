@@ -32,7 +32,8 @@ function validatePatch(patch, prefixes, limits, root) {
       typeof patch.after !== "string" || patch.after === patch.before) {
     throw new TypeError("Agent patch must contain distinct, non-empty before/after text");
   }
-  if (Buffer.byteLength(patch.after, "utf8") > limits.maxPatchBytes) {
+  if (Buffer.byteLength(patch.before, "utf8") > limits.maxPatchBytes ||
+      Buffer.byteLength(patch.after, "utf8") > limits.maxPatchBytes) {
     throw new RangeError("Agent patch exceeds the per-file byte budget");
   }
   return { file, before: patch.before, after: patch.after };
@@ -94,6 +95,13 @@ export function runBoundedEngineeringAgent({
         break;
       }
       const patches = proposal.patches.map(item => validatePatch(item, allowedPrefixes, budget, root));
+      const totalPatchBytes = patches.reduce((sum, patch) =>
+        sum + Buffer.byteLength(patch.before, "utf8") + Buffer.byteLength(patch.after, "utf8"), 0);
+      if (totalPatchBytes > budget.maxPatchBytes) {
+        results.push({ taskId: task.taskId, status: "blocked-total-patch-byte-budget", attempts: attempt, changedFiles: [] });
+        completed = true;
+        break;
+      }
       if (new Set(patches.map(item => item.file)).size !== patches.length) {
         throw new Error("Agent proposal contains duplicate target files");
       }
@@ -103,8 +111,15 @@ export function runBoundedEngineeringAgent({
           applyPatch(patch, readFile, writeFile, originals);
         }
         const validation = validate({ task, attempt, proposal, changedFiles: [...originals.keys()] });
-        if (validation?.passed !== true) {
-          const failure = { code: String(validation?.code || "validation-failed"), summary: String(validation?.summary || "Validation did not pass") };
+        const evidenceIsValid = validation?.evidence && typeof validation.evidence === "object" &&
+          !Array.isArray(validation.evidence) && Object.keys(validation.evidence).length > 0;
+        if (validation?.passed !== true || !evidenceIsValid) {
+          const failure = {
+            code: validation?.passed === true ? "validation-evidence-missing" : String(validation?.code || "validation-failed"),
+            summary: validation?.passed === true
+              ? "Validation callback passed without structured evidence"
+              : String(validation?.summary || "Validation did not pass")
+          };
           for (const [file, source] of originals) writeFile(file, source);
           const diagnosis = diagnose({ task, failure, attempt });
           lastFailure = { ...failure, diagnosis };
@@ -117,8 +132,8 @@ export function runBoundedEngineeringAgent({
         }
         results.push({
           taskId: task.taskId, status: "candidate-validated-pending-human-review",
-          attempts: attempt, changedFiles: [...originals.keys()],
-          validationEvidence: validation.evidence || null,
+          attempts: attempt, adapterId: adapter.id, changedFiles: [...originals.keys()],
+          validationEvidence: validation.evidence,
           approvalRequired: true, automaticMerge: false, automaticRelease: false
         });
         completed = true;
