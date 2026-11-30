@@ -15,8 +15,8 @@ function validateLimits(limits) {
 }
 
 function validatePath(file, prefixes, root = ".") {
-  if (typeof file !== "string" || !file || file.includes("\\\\") || path.isAbsolute(file) ||
-      file.split("/").some(part => !part || part === "." || part === "..") || PROTECTED.test(file) ||
+  if (typeof file !== "string" || !file || file.includes(String.fromCharCode(92)) || path.isAbsolute(file) ||
+      file.split("/").some(part => !part || part === "." || part === "..") || isProtectedPath(file) ||
       !prefixes.some(prefix => file.startsWith(prefix))) {
     throw new Error("Agent patch target is outside the source allowlist: " + String(file));
   }
