@@ -32,7 +32,7 @@ result = runBoundedEngineeringAgent({
 });
 assert.equal(attempts, 2);
 assert.equal(result.results[0].status, "blocked-validation-failed");
-assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\\n");
+assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
 
 result = runBoundedEngineeringAgent({
   tasks: [task], adapters: [], readFile, writeFile,
