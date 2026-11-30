@@ -1,7 +1,7 @@
 import path from "node:path";
 
 const DEFAULT_ALLOWED_PREFIXES = ["evolution-engine/", "research-engine/", "scripts/"];
-const PROTECTED = /^(\.github\/|package(?:-lock)?\.json$|capabilities\.json$|evolution-engine\/release-policy\.json$)/;
+const PROTECTED = /^(\\.github\\/|package(?:-lock)?\\.json$|capabilities\\.json$|evolution-engine\\/release-policy\\.json$)/;
 const ID = /^[a-z][a-z0-9-]{0,63}$/;
 
 function validateLimits(limits) {
@@ -15,7 +15,7 @@ function validateLimits(limits) {
 }
 
 function validatePath(file, prefixes, root = ".") {
-  if (typeof file !== "string" || !file || file.includes("\\") || path.isAbsolute(file) ||
+  if (typeof file !== "string" || !file || file.includes("\\\\") || path.isAbsolute(file) ||
       file.split("/").some(part => !part || part === "." || part === "..") || PROTECTED.test(file) ||
       !prefixes.some(prefix => file.startsWith(prefix))) {
     throw new Error("Agent patch target is outside the source allowlist: " + String(file));
@@ -71,6 +71,12 @@ export function runBoundedEngineeringAgent({
   const selectedCount = Math.min(tasks.length, budget.maxTasks);
   const selectedTasks = Array.from({ length: selectedCount }, (_, index) => tasks[(startIndex + index) % tasks.length]);
   for (const task of selectedTasks) {
+    // Authorization is an explicit planner decision. Never even invoke a specialist
+    // for an objective that has not been individually authorized for implementation.
+    if (task?.implementationAuthorized !== true) {
+      results.push({ taskId: task?.taskId || null, status: "blocked-implementation-not-authorized", attempts: 0, changedFiles: [] });
+      continue;
+    }
     const adapter = [...registry.values()].find(item => item.supports(task));
     if (!adapter) {
       results.push({ taskId: task?.taskId || null, status: "blocked-no-trusted-specialist-adapter", attempts: 0, changedFiles: [] });
