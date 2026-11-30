@@ -38,12 +38,13 @@ function validatePatch(patch, prefixes, limits, root) {
   return { file, before: patch.before, after: patch.after };
 }
 
-function applyPatch(patch, readFile, writeFile) {
+function applyPatch(patch, readFile, writeFile, originals) {
   const current = readFile(patch.file);
   const count = current.split(patch.before).length - 1;
   if (count !== 1) throw new Error("Patch precondition failed for " + patch.file + ": expected one exact match, found " + count);
+  // Record the original before writing so even a partially failing writer can be rolled back.
+  originals.set(patch.file, current);
   writeFile(patch.file, current.replace(patch.before, patch.after));
-  return current;
 }
 
 export function runBoundedEngineeringAgent({
@@ -99,7 +100,7 @@ export function runBoundedEngineeringAgent({
       const originals = new Map();
       try {
         for (const patch of patches) {
-          originals.set(patch.file, applyPatch(patch, readFile, writeFile));
+          applyPatch(patch, readFile, writeFile, originals);
         }
         const validation = validate({ task, attempt, proposal, changedFiles: [...originals.keys()] });
         if (validation?.passed !== true) {
