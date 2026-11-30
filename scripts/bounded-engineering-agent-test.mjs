@@ -97,7 +97,7 @@ assert.throws(() => runBoundedEngineeringAgent({
   writeFile: partiallyFailingWriter,
   validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
 }), /simulated write failure/);
-assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\\n");
+assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
 
 const rotated = runBoundedEngineeringAgent({
   tasks: [task, { ...task, taskId: "robotics:pid", domain: "robotics", implementationAuthorized: true }],
