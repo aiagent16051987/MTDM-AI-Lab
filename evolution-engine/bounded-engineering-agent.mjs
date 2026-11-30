@@ -1,7 +1,7 @@
 import path from "node:path";
 
 const DEFAULT_ALLOWED_PREFIXES = ["evolution-engine/", "research-engine/", "scripts/"];
-const PROTECTED = /^(\\.github\\/|package(?:-lock)?\\.json$|capabilities\\.json$|evolution-engine\\/release-policy\\.json$)/;
+const isProtectedPath = file => file.startsWith(".github/") || file === "package.json" || file === "package-lock.json" || file === "capabilities.json" || file === "evolution-engine/release-policy.json";
 const ID = /^[a-z][a-z0-9-]{0,63}$/;
 
 function validateLimits(limits) {
