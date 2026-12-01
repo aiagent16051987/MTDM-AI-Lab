@@ -165,3 +165,13 @@ main .workspace.active:not([hidden]){display:block!important}
 
 /* Multi-qubit quantum state-vector workbench */
 .quantum-advanced-panel{margin-top:18px}.quantum-advanced-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.quantum-advanced-results>div{min-width:0}.quantum-advanced-results small{display:block;color:var(--cyan);font-size:10px;letter-spacing:.8px;margin-bottom:6px}.quantum-advanced-results .log{min-height:125px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.quantum-advanced-panel button:disabled{opacity:.45;cursor:not-allowed}@media(max-width:650px){.quantum-advanced-results{grid-template-columns:1fr}}
+
+/* Advanced multi-domain engineering workbench */
+.advanced-workbench-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.advanced-workbench-grid>.panel{min-width:0}
+.advanced-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.advanced-input-grid label{min-width:0}
+.advanced-input-grid input{width:100%;box-sizing:border-box}
+.advanced-workbench-grid .log{min-height:145px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:720px){.advanced-workbench-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.advanced-input-grid{grid-template-columns:1fr}}
