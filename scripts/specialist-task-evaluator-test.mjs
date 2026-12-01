@@ -7,5 +7,5 @@ const pass=runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter],evaluat
 assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[],evaluationAuthorized:true}).blocked,1);
 assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter,{...adapter,id:"robotics-second-adapter"}],evaluationAuthorized:true}).results[0].status,"blocked-ambiguous-adapter");
 const failed=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:()=>{throw Error("reference failure")}}],evaluationAuthorized:true});assert.equal(failed.failed,1);assert.equal(failed.results[0].status,"failed");
-assert.throws(()=>runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:undefined}],evaluationAuthorized:true}),/Invalid or duplicate/);
+assert.throws(()=>runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:undefined}],evaluationAuthorized:true}),/Invalid or duplicate/);\nconst oversized=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:()=>({payload:"x".repeat(70000)})}],evaluationAuthorized:true});assert.equal(oversized.failed,1);assert.equal(oversized.results[0].status,"failed-invalid-or-oversized-result");
 console.log("PASS specialist task evaluator authorization, adapter uniqueness, bounded evidence, and failure handling.");
