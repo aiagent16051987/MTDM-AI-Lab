@@ -9,6 +9,7 @@ import { evaluateEngineeringEvidence } from "../evolution-engine/engineering-evi
 import { buildDomainWorkPlan } from "../evolution-engine/domain-work-planner.mjs";
 import { buildAutonomousEngineeringPlan } from "../evolution-engine/autonomous-engineering-plan.mjs";
 import { runBoundedEngineeringAgent } from "../evolution-engine/bounded-engineering-agent.mjs";
+import { runSpecialistAdapterSuite } from "../evolution-engine/specialist-adapters.mjs";
 
 const root = process.cwd();
 const outputDir = path.join(root, "artifacts", "autonomous-maintenance");
@@ -236,6 +237,20 @@ try {
   report.remediation.applied = transaction.applied;
   report.remediation.changedFiles = transaction.changedFiles;
   if (transaction.applied.length) report.remediation.status = "patched-pending-validation";
+
+  const specialistValidation = runSpecialistAdapterSuite();
+  report.specialistAdapterValidation = {
+    adapterCount: specialistValidation.adapterCount,
+    passed: specialistValidation.passed,
+    failed: specialistValidation.failed,
+    results: specialistValidation.results.map(({ adapterId, domain, workstream, status, error }) =>
+      ({ adapterId, domain, workstream, status, ...(error ? { error } : {}) })),
+    limitations: specialistValidation.limitations
+  };
+  if (specialistValidation.adapterCount !== 21 || specialistValidation.failed !== 0) {
+    rollbackAll();
+    throw new Error("Specialist adapter preflight failed; maintenance is blocked.");
+  }
 
   runNpm("tests", ["test"]);
   runNpm("build", ["run", "build"]);
