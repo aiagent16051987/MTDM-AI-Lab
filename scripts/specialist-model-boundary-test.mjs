@@ -11,7 +11,9 @@ const plan=buildAutonomousEngineeringPlan({objective,capabilities,audit:{finding
 assert.equal(plan.workstreamCount,21);
 assert.equal(SPECIALIST_ADAPTERS.length,21);
 const all=runSpecialistTaskEvaluations({tasks:plan.tasks,adapters:SPECIALIST_ADAPTERS,evaluationAuthorized:true});
-assert.equal(all.status,"passed");
+assert.equal(all.status,"reference-evaluations-passed-not-engineering-qualified");
+assert.equal(all.qualification,"not-engineering-qualified");
+assert.equal(all.engineeringAcceptanceCriteriaVerified,false);
 assert.equal(all.requestedTasks,21);
 assert.equal(all.evaluatedTasks,21);
 assert.equal(all.passed,21);
