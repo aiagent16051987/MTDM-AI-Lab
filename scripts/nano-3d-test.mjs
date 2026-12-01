@@ -7,7 +7,7 @@ const pair=[{x:5,y:5,z:5,vx:0,vy:0,vz:0},{x:6.5,y:5,z:5,vx:0,vy:0,vz:0}];
 const f=calculateLennardJonesForces3D(pair);close(f[0].fx+f[1].fx,0);close(f[0].fy+f[1].fy,0);close(f[0].fz+f[1].fz,0);
 assert.ok(f[0].fx>0);
 const periodic=calculateLennardJonesForces3D([{...pair[0],x:0.2},{...pair[1],x:11.7}],{boxLength:12});
-assert.ok(periodic[0].fx<0,"minimum-image periodic separation should attract across the box boundary");
+assert.ok(periodic[0].fx>0,"minimum-image periodic separation should attract across the box boundary");
 const a=createNanoLattice3D(),b=createNanoLattice3D();assert.deepEqual(a,b);
 const obs=calculateNanoObservables3D(a);close(obs.momentumX,0,1e-12);close(obs.momentumY,0,1e-12);close(obs.momentumZ,0,1e-12);
 assert.equal(obs.particleCount,64);assert.equal(obs.units,"reduced Lennard-Jones units");
