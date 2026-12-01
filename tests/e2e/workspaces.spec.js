@@ -13,7 +13,7 @@ const workspaces = [
 test("all seven public workspaces navigate and expose exactly one active panel", async ({ page }) => {
   await page.goto("./");
   const tabs = page.getByRole("tab");
-  await expect(tabs).toHaveCount(7);
+  await expect(tabs).toHaveCount(8);
   await expect(page.locator("#research")).toBeHidden();
   await expect(page.getByRole("tab", { name: /Research Hub/i })).toHaveCount(0);
 
@@ -263,4 +263,39 @@ test("advanced quantum workbench builds a Bell circuit and samples reproducibly"
   await expect(page.locator("#qSampleResults")).toContainText("10,000 seeded samples");
   await expect(page.locator("#qSampleResults")).toContainText("|00⟩");
   await expect(page.locator("#qSampleResults")).toContainText("|11⟩");
+});
+
+test("advanced engineering workbench executes all four existing domain engines", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("./");
+  await page.getByRole("tab", { name: /Advanced Engineering/i }).click();
+  await expect(page.locator("#advanced-engineering")).toBeVisible();
+
+  await page.locator("#runAdvancedRobotics").click();
+  await expect(page.locator("#advancedRoboticsStatus")).toContainText("PASS");
+  await expect(page.locator("#advancedRoboticsOutput")).toContainText("DC motor");
+
+  await page.locator("#runAdvancedElectronics").click();
+  await expect(page.locator("#advancedElectronicsStatus")).toContainText("PASS");
+  await expect(page.locator("#advancedElectronicsOutput")).toContainText("MNA");
+
+  await page.locator("#runAdvancedManufacturing").click();
+  await expect(page.locator("#advancedManufacturingStatus")).toContainText("PASS");
+  await expect(page.locator("#advancedManufacturingOutput")).toContainText("Layers:");
+
+  await page.locator("#runAdvancedAI").click();
+  await expect(page.locator("#advancedAIStatus")).toContainText("PASS");
+  await expect(page.locator("#advancedAIOutput")).toContainText("Holdout accuracy:");
+
+  expect(errors, "uncaught advanced workbench browser exceptions").toEqual([]);
+});
+
+test("advanced engineering workbench rejects invalid physical inputs safely", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("tab", { name: /Advanced Engineering/i }).click();
+  await page.locator("#advR1").fill("0");
+  await page.locator("#runAdvancedElectronics").click();
+  await expect(page.locator("#advancedElectronicsStatus")).toHaveText("INPUT / MODEL ERROR");
+  await expect(page.locator("#advancedElectronicsOutput")).toContainText("invalid resistor");
 });
