@@ -12,19 +12,24 @@
         "app.js",
         "visual-circuit.js",
         "research-engine/spice-experiment-runner.mjs",
-        "electronics-device-models.mjs"
+        "electronics-device-models.mjs",
+        "evolution-engine/specialist-models.mjs",
+        "evolution-engine/specialist-adapters.mjs"
       ],
       "evidence": [
         "scripts/spice-smoke-test.js",
         "scripts/integration-smoke-test.js",
         "scripts/research-spice-test.mjs",
-        "scripts/electronics-device-models-test.mjs"
+        "scripts/electronics-device-models-test.mjs",
+        "scripts/specialist-models-test.mjs",
+        "scripts/specialist-adapter-test.mjs"
       ],
       "limitations": [
         "Bounded SPICE subset; not a complete EDA suite or hardware certification.",
         "Browser execution depends on the production bundle resolving the SPICE dependency.",
         "Research bridge validates a bounded ideal DC voltage-divider fixture against an independent analytical equation, not a physical circuit.",
-        "Bounded Level-1 long-channel MOSFET and ideal forward-active BJT approximations plus a resistive small-signal divider are experimental teaching models; they are not compact foundry models, temperature-calibrated SPICE devices or power-device validation."
+        "Bounded Level-1 long-channel MOSFET and ideal forward-active BJT approximations plus a resistive small-signal divider are experimental teaching models; they are not compact foundry models, temperature-calibrated SPICE devices or power-device validation.",
+        "Specialist models include a single-diode backward-Euler RC fixture, ideal RC AC response and ideal averaged buck converter; they do not replace full nonlinear SPICE, compact device models or power-stage qualification."
       ]
     },
     {
@@ -54,18 +59,23 @@
       "implementation": [
         "app.js",
         "research-engine/ai-experiment-runner.mjs",
-        "ai-neural-network.mjs"
+        "ai-neural-network.mjs",
+        "evolution-engine/specialist-models.mjs",
+        "evolution-engine/specialist-adapters.mjs"
       ],
       "evidence": [
         "scripts/ai-smoke-test.js",
         "tests/e2e/workspaces.spec.js",
         "scripts/research-ai-test.mjs",
-        "scripts/ai-neural-network-test.mjs"
+        "scripts/ai-neural-network-test.mjs",
+        "scripts/specialist-models-test.mjs",
+        "scripts/specialist-adapter-test.mjs"
       ],
       "limitations": [
         "Synthetic sensor dataset only; no evidence of real-world predictive performance or calibrated safety probabilities.",
         "Research evidence is generated from the model's actual synthetic holdout predictions; it still does not validate real-world generalization or calibration.",
-        "A bounded single-hidden-layer MLP with finite-difference gradient checks and four optimizers is available as an experimental engine; CNN training, dataset governance, calibration and production generalization remain unimplemented."
+        "A bounded single-hidden-layer MLP with finite-difference gradient checks and four optimizers is available as an experimental engine; CNN training, dataset governance, calibration and production generalization remain unimplemented.",
+        "AI specialist suite covers a valid-convolution kernel, MLP gradients/optimizers and binary metrics; it does not implement CNN training/backpropagation, calibration or leakage-proof dataset management."
       ]
     },
     {
@@ -77,18 +87,23 @@
         "robotics-core.js",
         "advanced-labs.js",
         "research-engine/experiment-runner.mjs",
-        "robotics-kinematics.mjs"
+        "robotics-kinematics.mjs",
+        "evolution-engine/specialist-models.mjs",
+        "evolution-engine/specialist-adapters.mjs"
       ],
       "evidence": [
         "scripts/robotics-core-test.js",
         "tests/e2e/workspaces.spec.js",
         "scripts/research-experiment-test.mjs",
-        "scripts/robotics-kinematics-test.mjs"
+        "scripts/robotics-kinematics-test.mjs",
+        "scripts/specialist-models-test.mjs",
+        "scripts/specialist-adapter-test.mjs"
       ],
       "limitations": [
         "Planar kinematics and grid planning; no validated motor dynamics, wheel slip, ROS integration or safety-rated control.",
         "Research bridge validates an ideal differential-drive kinematic invariant only; it does not validate physical robot dynamics or safety.",
-        "A closed-form planar two-link inverse-kinematics solver supports elbow branches, joint bounds and forward-residual checks; it is not 3D manipulator IK, collision-aware planning or a dynamics/trajectory optimizer."
+        "A closed-form planar two-link inverse-kinematics solver supports elbow branches, joint bounds and forward-residual checks; it is not 3D manipulator IK, collision-aware planning or a dynamics/trajectory optimizer.",
+        "Specialist adapters include diagonal-inertia 3D translation/rotation approximation, penalty contact, bounded trapezoidal profiles and local swarm consensus; they are deterministic teaching models, not validated multibody/contact/optimal-control solvers."
       ]
     },
     {
@@ -120,19 +135,24 @@
         "advanced-labs.js",
         "nano-core.mjs",
         "research-engine/nano-experiment-runner.mjs",
-        "nano-3d.mjs"
+        "nano-3d.mjs",
+        "evolution-engine/specialist-models.mjs",
+        "evolution-engine/specialist-adapters.mjs"
       ],
       "evidence": [
         "scripts/nano-core-test.mjs",
         "tests/e2e/workspaces.spec.js",
         "scripts/research-nano-test.mjs",
-        "scripts/nano-3d-test.mjs"
+        "scripts/nano-3d-test.mjs",
+        "scripts/specialist-models-test.mjs",
+        "scripts/specialist-adapter-test.mjs"
       ],
       "limitations": [
         "Seeded two-dimensional Lennard-Jones model with velocity-Verlet integration, shifted pair potential and reflecting boundaries; all quantities use reduced units.",
         "Not validated material-specific molecular dynamics, quantum chemistry, biological nanorobotics or research-grade thermodynamics; physical use requires validated potentials and convergence studies.",
         "Internal research bridge checks pair-force symmetry and momentum conservation for a bounded seeded 2D reduced-unit fixture; it is not a validated material model.",
-        "A separate bounded 3D Lennard-Jones periodic-box demonstration with velocity-Verlet is experimental; electrostatics, validated material force fields, long-range methods and ensemble thermodynamics remain unimplemented."
+        "A separate bounded 3D Lennard-Jones periodic-box demonstration with velocity-Verlet is experimental; electrostatics, validated material force fields, long-range methods and ensemble thermodynamics remain unimplemented.",
+        "Electrostatics are softened pairwise Coulomb only; force-field validation checks parameter consistency and Lennard-Jones identities, not empirical potential accuracy or long-range electrostatics."
       ]
     },
     {
@@ -143,19 +163,24 @@
       "implementation": [
         "printing-lab.js",
         "printing-core.mjs",
-        "research-engine/printing-experiment-runner.mjs"
+        "research-engine/printing-experiment-runner.mjs",
+        "evolution-engine/specialist-models.mjs",
+        "evolution-engine/specialist-adapters.mjs"
       ],
       "evidence": [
         "scripts/printing-core-test.mjs",
         "scripts/printing-smoke-test.js",
         "tests/e2e/workspaces.spec.js",
-        "scripts/research-printing-test.mjs"
+        "scripts/research-printing-test.mjs",
+        "scripts/specialist-models-test.mjs",
+        "scripts/specialist-adapter-test.mjs"
       ],
       "limitations": [
         "Dimension-aware idealized cube, elliptical-cylinder and L-bracket envelope calculations; no imported CAD mesh, watertightness validation or true slicer toolpath.",
         "FDM/pellet material and throughput use simplified shell, bead-width and layer-height assumptions; other process throughput defaults are illustrative, not machine-validated. Bioprinting is research overview only and is excluded from estimation.",
         "Not CAD, production slicing, G-code generation, machine control, certified process planning or a supplier quotation.",
-        "Research bridge records deterministic dimension-based estimator outputs with user-supplied process assumptions; it is not CAD mesh validation, slicing or machine calibration."
+        "Research bridge records deterministic dimension-based estimator outputs with user-supplied process assumptions; it is not CAD mesh validation, slicing or machine calibration.",
+        "Mesh checks validate triangle topology and plane-intersection segments only; they do not perform self-intersection detection, contour stitching, perimeter/infill generation or production toolpath planning. G-code checks are static only."
       ]
     },
     {
