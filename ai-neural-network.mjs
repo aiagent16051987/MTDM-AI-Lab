@@ -40,8 +40,8 @@ export function trainMLP(model,samples,{epochs=100,learningRate=0.05,optimizer="
  finite(learningRate,"learningRate");if(learningRate<=0||learningRate>1)throw new RangeError("learningRate must be in (0,1]");
  if(!["sgd","momentum","rmsprop","adam"].includes(optimizer))throw new TypeError("unsupported optimizer");
  if(!(beta1>=0&&beta1<1&&beta2>=0&&beta2<1&&epsilon>0))throw new RangeError("invalid optimizer parameters");
- const out=cloneModel(model),state={w1:out.w1.map(r=>r.map(()=>0)),b1:out.b1.map(()=>0),w2:out.w2.map(()=>0),b2:0};
- const second={w1:out.w1.map(r=>r.map(()=>0)),b1:out.b1.map(()=>0),w2:out.w2.map(()=>0),b2:0};
+ const out=cloneModel(model),state={w1:Array(out.hiddenSize*out.inputSize).fill(0),b1:out.b1.map(()=>0),w2:out.w2.map(()=>0),b2:0};
+ const second={w1:Array(out.hiddenSize*out.inputSize).fill(0),b1:out.b1.map(()=>0),w2:out.w2.map(()=>0),b2:0};
  const history=[];
  for(let epoch=1;epoch<=epochs;epoch++){
   const sums={w1:out.w1.map(r=>r.map(()=>0)),b1:out.b1.map(()=>0),w2:out.w2.map(()=>0),b2:0};
