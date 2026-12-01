@@ -111,8 +111,14 @@ export function runBoundedEngineeringAgent({
           applyPatch(patch, readFile, writeFile, originals);
         }
         const validation = validate({ task, attempt, proposal, changedFiles: [...originals.keys()] });
-        const evidenceIsValid = validation?.evidence && typeof validation.evidence === "object" &&
-          !Array.isArray(validation.evidence) && Object.keys(validation.evidence).length > 0;
+        const evidence = validation?.evidence;
+        const evidenceIsValid = evidence && typeof evidence === "object" &&
+          !Array.isArray(evidence) && evidence.schemaVersion === 1 &&
+          Array.isArray(evidence.checks) && evidence.checks.length > 0 &&
+          evidence.checks.every(check => check && typeof check === "object" &&
+            /^[a-z][a-z0-9-]{0,63}$/.test(check.id || "") &&
+            check.status === "passed" &&
+            typeof check.summary === "string" && check.summary.trim().length > 0);
         if (validation?.passed !== true || !evidenceIsValid) {
           const failure = {
             code: validation?.passed === true ? "validation-evidence-missing" : String(validation?.code || "validation-failed"),
@@ -133,7 +139,12 @@ export function runBoundedEngineeringAgent({
         results.push({
           taskId: task.taskId, status: "candidate-validated-pending-human-review",
           attempts: attempt, adapterId: adapter.id, changedFiles: [...originals.keys()],
-          validationEvidence: validation.evidence,
+          validationEvidence: {
+            schemaVersion: evidence.schemaVersion,
+            checks: evidence.checks.map(check => ({
+              id: check.id, status: check.status, summary: check.summary.trim()
+            }))
+          },
           approvalRequired: true, automaticMerge: false, automaticRelease: false
         });
         completed = true;
