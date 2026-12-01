@@ -117,7 +117,7 @@ export function verifyGcodeStatic({gcode,profile={minX:0,maxX:220,minY:0,maxY:22
  const allowed=new Set(["G0","G1","G90","G91","G92","M82","M83","M104","M109","M140","M190","M106","M107","M84","M400"]);
  let x=0,y=0,z=0,e=0,absolute=true,extruderAbsolute=true;const errors=[],commands=[];
  for(const [i,line] of gcode.split(/\r?\n/).entries()){const clean=line.split(";")[0].trim();if(!clean)continue;const code=clean.split(/\s+/)[0].toUpperCase();if(!allowed.has(code)){errors.push({line:i+1,reason:"command-not-allowlisted",code});continue;}
-  const args={};for(const token of clean.split(/\s+/).slice(1)){const m=token.match(/^([XYZEF])(-?(?:\d+\.?\d*|\.\d+))$/i);if(!m){errors.push({line:i+1,reason:"invalid-parameter",token});continue;}args[m[1].toUpperCase()]=Number(m[2]);}
+  const args={};for(const token of clean.split(/\s+/).slice(1)){const m=token.match(/^([XYZEF SR])(-?(?:\d+\.?\d*|\.\d+))$/i);if(!m){errors.push({line:i+1,reason:"invalid-parameter",token});continue;}args[m[1].toUpperCase()]=Number(m[2]);}
   if(code==="G90")absolute=true;else if(code==="G91")absolute=false;else if(code==="M82")extruderAbsolute=true;else if(code==="M83")extruderAbsolute=false;
   if(["G0","G1"].includes(code)){const nx=args.X===undefined?x:absolute?args.X:x+args.X,ny=args.Y===undefined?y:absolute?args.Y:y+args.Y,nz=args.Z===undefined?z:absolute?args.Z:z+args.Z,ne=args.E===undefined?e:extruderAbsolute?args.E:e+args.E;
    if([nx,ny,nz,ne].some(v=>!Number.isFinite(v))||nx<profile.minX||nx>profile.maxX||ny<profile.minY||ny>profile.maxY||nz<profile.minZ||nz>profile.maxZ||Math.abs(ne-e)>1000)errors.push({line:i+1,reason:"motion-or-extrusion-out-of-bounds"});
