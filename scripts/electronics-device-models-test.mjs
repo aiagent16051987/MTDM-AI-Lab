@@ -5,7 +5,7 @@ m=nmosLevel1({vgs:2,vds:0.2,vth:1,beta:0.01});assert.equal(m.region,"triode");as
 const sat=nmosLevel1({vgs:2,vds:3,vth:1,beta:0.01});assert.equal(sat.region,"saturation");assert.ok(sat.id>m.id);
 assert.equal(nmosLevel1({vgs:2,vds:-1}).id,0);
 assert.throws(()=>nmosLevel1({vgs:NaN}),TypeError);
-assert.throws(()=>nmosLevel1({vgs:100}),RangeError);
+assert.throws(()=>nmosLevel1({vgs:100,vds:1}),RangeError);
 const b=bjtForwardActive({vbe:0.65,beta:100});assert.equal(b.region,"forward-active");assert.ok(b.ic>0&&b.gm>0&&b.rpi>0);
 assert.equal(bjtForwardActive({vbe:0}).ic,0);
 assert.throws(()=>bjtForwardActive({vbe:3}),RangeError);
