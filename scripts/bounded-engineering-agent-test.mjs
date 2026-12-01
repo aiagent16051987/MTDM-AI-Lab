@@ -14,13 +14,17 @@ const adapter = {
 
 let result = runBoundedEngineeringAgent({
   tasks: [task], adapters: [adapter], readFile, writeFile,
-  validate: () => ({ passed: true, evidence: { test: "finite-difference", result: "passed" } }),
+  validate: () => ({ passed: true, evidence: { schemaVersion: 1, checks: [
+    { id: "finite-difference", status: "passed", summary: "Finite-difference regression passed" }
+  ] } }),
   diagnose: () => ({ retryable: false })
 });
 assert.equal(result.results[0].status, "candidate-validated-pending-human-review");
 assert.equal(files.get("scripts/example.mjs"), "const answer = 2;\n");
 assert.equal(result.safety.automaticMerge, false);
 assert.equal(result.results[0].adapterId, "test-ai-specialist");
+assert.equal(result.results[0].validationEvidence.schemaVersion, 1);
+assert.equal(result.results[0].validationEvidence.checks[0].status, "passed");
 
 files.set("scripts/example.mjs", "const answer = 1;\n");
 let attempts = 0;
@@ -43,6 +47,17 @@ result = runBoundedEngineeringAgent({
 });
 assert.equal(result.results[0].status, "blocked-validation-failed");
 assert.equal(result.results[0].failure.code, "validation-evidence-missing");
+
+result = runBoundedEngineeringAgent({
+  tasks: [task], adapters: [adapter], readFile, writeFile,
+  validate: () => ({ passed: true, evidence: { schemaVersion: 1, checks: [
+    { id: "test", status: "failed", summary: "A failed check cannot be evidence" }
+  ] } }),
+  diagnose: () => ({ retryable: false })
+});
+assert.equal(result.results[0].status, "blocked-validation-failed");
+assert.equal(result.results[0].failure.code, "validation-evidence-missing");
+assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\\n");
 assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
 
 result = runBoundedEngineeringAgent({
@@ -109,6 +124,28 @@ assert.throws(() => runBoundedEngineeringAgent({
   validate: () => ({ passed: true }), diagnose: () => ({ retryable: false })
 }), /simulated write failure/);
 assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
+
+
+// Aggregate payload budget counts both before and after text across all files.
+files.set("scripts/example.mjs", "123456");
+const secondFiles = new Map([["scripts/example.mjs", "123456"], ["scripts/second.mjs", "abcdef"]]);
+result = runBoundedEngineeringAgent({
+  tasks: [task],
+  adapters: [{ ...adapter, propose: () => ({ patches: [
+    { file: "scripts/example.mjs", before: "123456", after: "abcdef" },
+    { file: "scripts/second.mjs", before: "abcdef", after: "123456" }
+  ] }) }],
+  readFile: file => secondFiles.get(file),
+  writeFile: (file, value) => secondFiles.set(file, value),
+  validate: () => ({ passed: true, evidence: { schemaVersion: 1, checks: [
+    { id: "budget-test", status: "passed", summary: "should not execute" }
+  ] } }),
+  diagnose: () => ({ retryable: false }),
+  limits: { maxFiles: 2, maxPatchBytes: 20 }
+});
+assert.equal(result.results[0].status, "blocked-total-patch-byte-budget");
+assert.equal(secondFiles.get("scripts/example.mjs"), "123456");
+assert.equal(secondFiles.get("scripts/second.mjs"), "abcdef");
 
 const rotated = runBoundedEngineeringAgent({
   tasks: [task, { ...task, taskId: "robotics:pid", domain: "robotics", implementationAuthorized: true }],
