@@ -9,7 +9,8 @@ import { evaluateEngineeringEvidence } from "../evolution-engine/engineering-evi
 import { buildDomainWorkPlan } from "../evolution-engine/domain-work-planner.mjs";
 import { buildAutonomousEngineeringPlan } from "../evolution-engine/autonomous-engineering-plan.mjs";
 import { runBoundedEngineeringAgent } from "../evolution-engine/bounded-engineering-agent.mjs";
-import { runSpecialistAdapterSuite } from "../evolution-engine/specialist-adapters.mjs";
+import { runSpecialistAdapterSuite, SPECIALIST_ADAPTERS } from "../evolution-engine/specialist-adapters.mjs";
+import { runSpecialistTaskEvaluations } from "../evolution-engine/specialist-task-evaluator.mjs";
 
 const root = process.cwd();
 const outputDir = path.join(root, "artifacts", "autonomous-maintenance");
@@ -250,6 +251,31 @@ try {
   if (specialistValidation.adapterCount !== 21 || specialistValidation.failed !== 0) {
     rollbackAll();
     throw new Error("Specialist adapter preflight failed; maintenance is blocked.");
+  }
+
+  // Evaluation authorization permits deterministic reference checks only. It does
+  // not authorize source implementation, patch generation, hardware access or release.
+  const specialistTaskEvaluation = runSpecialistTaskEvaluations({
+    tasks: autonomousEngineeringPlan.tasks,
+    adapters: SPECIALIST_ADAPTERS,
+    evaluationAuthorized: true
+  });
+  report.specialistTaskEvaluation = {
+    mode: specialistTaskEvaluation.mode,
+    status: specialistTaskEvaluation.status,
+    requestedTasks: specialistTaskEvaluation.requestedTasks,
+    evaluatedTasks: specialistTaskEvaluation.evaluatedTasks,
+    passed: specialistTaskEvaluation.passed,
+    failed: specialistTaskEvaluation.failed,
+    blocked: specialistTaskEvaluation.blocked,
+    results: specialistTaskEvaluation.results.map(({ taskId, adapterId, status, error }) =>
+      ({ taskId, adapterId, status, ...(error ? { error } : {}) })),
+    safety: specialistTaskEvaluation.safety
+  };
+  if (specialistTaskEvaluation.failed || specialistTaskEvaluation.blocked ||
+      specialistTaskEvaluation.evaluatedTasks !== autonomousEngineeringPlan.tasks.length) {
+    rollbackAll();
+    throw new Error("Specialist task evaluation incomplete; maintenance is blocked.");
   }
 
   runNpm("tests", ["test"]);
