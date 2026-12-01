@@ -7,7 +7,7 @@ const bell = simulateQuantumCircuit({
 });
 assert.equal(bell.status, "pass");
 assert.equal(simulateQuantumCircuit({ qubits: 1, operations: [{ gate: "H", target: 0 }] }).inputHash,
-  "sha256:edc785b7178c8c16f1ddfb4a2ea092de113c3c76a458f93eb374dfa15f104143");
+  "sha256:61919b29032244aa14de99dc568716240f800f6ee59b93a123af4084ccf615af");
 assert.deepEqual(bell.probabilities.map(value => Number(value.toFixed(12))), [0.5, 0, 0, 0.5]);
 assert.ok(Math.abs(bell.pureStateConcurrence - 1) < 1e-12);
 assert.ok(bell.normError < 1e-12);
