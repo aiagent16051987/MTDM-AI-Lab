@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {SPECIALIST_ADAPTERS,runSpecialistAdapterSuite} from "../evolution-engine/specialist-adapters.mjs";
+const plan={domains:[["robotics",5],["electronics",4],["nano",4],["manufacturing",4],["ai",4]]};
+assert.equal(SPECIALIST_ADAPTERS.length,21);
+for(const [domain,count] of plan.domains)assert.equal(SPECIALIST_ADAPTERS.filter(a=>a.domain===domain).length,count);
+const suite=runSpecialistAdapterSuite();
+assert.equal(suite.adapterCount,21);
+assert.equal(suite.passed,21,JSON.stringify(suite.results.filter(x=>x.status!=="passed"),null,2));
+assert.equal(suite.failed,0);
+assert.equal(SPECIALIST_ADAPTERS.filter(a=>a.supports({domain:"robotics",workstream:"swarm-coordination"})).length,1);
+assert.equal(SPECIALIST_ADAPTERS.filter(a=>a.supports({domain:"robotics",workstream:"not-registered"})).length,0);
+console.log("PASS 21/21 trusted deterministic specialist simulation/verification adapters; all domain reference fixtures passed.");
