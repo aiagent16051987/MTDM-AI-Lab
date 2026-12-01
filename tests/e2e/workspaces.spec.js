@@ -7,10 +7,11 @@ const workspaces = [
   ["robotics", /Robotics/i],
   ["quantum", /Quantum/i],
   ["nano", /Nano Lab/i],
-  ["printing", /3D Printing/i]
+  ["printing", /3D Printing/i],
+  ["advanced-engineering", /Advanced Engineering/i]
 ];
 
-test("all seven public workspaces navigate and expose exactly one active panel", async ({ page }) => {
+test("all eight public workspaces navigate and expose exactly one active panel", async ({ page }) => {
   await page.goto("./");
   const tabs = page.getByRole("tab");
   await expect(tabs).toHaveCount(8);
@@ -33,8 +34,8 @@ test("workspace tabs support keyboard navigation", async ({ page }) => {
   await expect(page.getByRole("tab", { name: /IoT Lab/i })).toBeFocused();
   await expect(page.locator("#iot")).toBeVisible();
   await page.keyboard.press("End");
-  await expect(page.getByRole("tab", { name: /3D Printing/i })).toBeFocused();
-  await expect(page.locator("#printing")).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Advanced Engineering/i })).toBeFocused();
+  await expect(page.locator("#advanced-engineering")).toBeVisible();
 });
 
 test("electronics guided circuit runs and produces exportable results", async ({ page }) => {
