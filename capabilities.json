@@ -76,16 +76,19 @@
       "implementation": [
         "robotics-core.js",
         "advanced-labs.js",
-        "research-engine/experiment-runner.mjs"
+        "research-engine/experiment-runner.mjs",
+        "robotics-kinematics.mjs"
       ],
       "evidence": [
         "scripts/robotics-core-test.js",
         "tests/e2e/workspaces.spec.js",
-        "scripts/research-experiment-test.mjs"
+        "scripts/research-experiment-test.mjs",
+        "scripts/robotics-kinematics-test.mjs"
       ],
       "limitations": [
         "Planar kinematics and grid planning; no validated motor dynamics, wheel slip, ROS integration or safety-rated control.",
-        "Research bridge validates an ideal differential-drive kinematic invariant only; it does not validate physical robot dynamics or safety."
+        "Research bridge validates an ideal differential-drive kinematic invariant only; it does not validate physical robot dynamics or safety.",
+        "A closed-form planar two-link inverse-kinematics solver supports elbow branches, joint bounds and forward-residual checks; it is not 3D manipulator IK, collision-aware planning or a dynamics/trajectory optimizer."
       ]
     },
     {
