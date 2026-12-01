@@ -57,7 +57,7 @@ result = runBoundedEngineeringAgent({
 });
 assert.equal(result.results[0].status, "blocked-validation-failed");
 assert.equal(result.results[0].failure.code, "validation-evidence-missing");
-assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\\n");
+assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
 assert.equal(files.get("scripts/example.mjs"), "const answer = 1;\n");
 
 result = runBoundedEngineeringAgent({
