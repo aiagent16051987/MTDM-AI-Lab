@@ -4,6 +4,7 @@ const log = (id, value) => { const el = $(id); if (el) el.textContent = value; }
 // ---------------- Robotics: differential-drive navigation ----------------
 import { planGridPath, stepDiffDrive, wrapAngle } from "./robotics-core.js";
 import {runQuantumUnitaryValidation} from "./research-engine/quantum-experiment-runner.mjs";
+import { simulateQuantumCircuit, sampleQuantumMeasurements } from "./quantum-core.mjs";
 (() => {
   const canvas=$("robotCanvas"); if(!canvas)return;
   const ctx=canvas.getContext("2d");
@@ -167,4 +168,79 @@ import {calculateNanoObservables,createNanoLattice,integrateNanoStep} from "./na
   };
   window.addEventListener("pagehide",()=>{running=false});
   draw();
+})();
+
+
+// ---------------- Advanced quantum: multi-qubit ideal state-vector workbench ----------------
+(() => {
+  const sequence = document.getElementById("qCircuitSequence");
+  if (!sequence) return;
+  const operations = [];
+  let lastSimulation = null;
+  const describe = op => op.gate === "CNOT" ? "CNOT(0→1)" : op.gate === "CZ" ? "CZ(0,1)" :
+    op.gate === "SWAP" ? "SWAP(0↔1)" : op.gate + "(q" + op.target + ")";
+  const renderSequence = () => {
+    sequence.textContent = "Circuit: " + (operations.length ? operations.map(describe).join(" → ") : "empty") + " · initial state |00⟩";
+    document.getElementById("quantumAdvancedStatus").textContent = operations.length + " GATES · 2 QUBITS";
+  };
+  const add = op => {
+    if (operations.length >= 64) {
+      document.getElementById("quantumAdvancedStatus").textContent = "GATE LIMIT · 64";
+      return;
+    }
+    operations.push(op);
+    lastSimulation = null;
+    document.getElementById("qSampleCircuit").disabled = true;
+    document.getElementById("qStateVector").textContent = "Circuit changed. Run to calculate the state vector.";
+    document.getElementById("qProbabilities").textContent = "Awaiting circuit.";
+    document.getElementById("qSampleResults").textContent = "Sampling disabled until the updated circuit runs.";
+    renderSequence();
+  };
+  document.getElementById("qAddH0").onclick = () => add({ gate: "H", target: 0 });
+  document.getElementById("qAddH1").onclick = () => add({ gate: "H", target: 1 });
+  document.getElementById("qAddX0").onclick = () => add({ gate: "X", target: 0 });
+  document.getElementById("qAddCnot").onclick = () => add({ gate: "CNOT", control: 0, target: 1 });
+  document.getElementById("qAddCZ").onclick = () => add({ gate: "CZ", control: 0, target: 1 });
+  document.getElementById("qAddSwap").onclick = () => add({ gate: "SWAP", first: 0, second: 1 });
+  document.getElementById("qClear").onclick = () => {
+    operations.length = 0; lastSimulation = null;
+    document.getElementById("qSampleCircuit").disabled = true;
+    document.getElementById("qStateVector").textContent = "Run a circuit to inspect amplitudes.";
+    document.getElementById("qProbabilities").textContent = "Awaiting circuit.";
+    document.getElementById("qSampleResults").textContent = "Sampling is disabled until a valid circuit has run.";
+    renderSequence();
+  };
+  document.getElementById("qRunCircuit").onclick = () => {
+    try {
+      lastSimulation = simulateQuantumCircuit({ qubits: 2, initialBasis: 0, operations: operations.length ? operations : [{ gate: "H", target: 0 }, { gate: "CNOT", control: 0, target: 1 }] });
+      document.getElementById("qStateVector").textContent = lastSimulation.stateVector.map((a, i) =>
+        "|" + i.toString(2).padStart(2, "0") + "⟩  " + a[0].toFixed(6) + (a[1] < 0 ? " − " : " + ") + Math.abs(a[1]).toFixed(6) + "i"
+      ).join("\n");
+      document.getElementById("qProbabilities").textContent = lastSimulation.probabilities.map((p, i) =>
+        "|" + i.toString(2).padStart(2, "0") + "⟩  " + (p * 100).toFixed(4) + "%"
+      ).join("\n") + "\nΣP = " + lastSimulation.probabilitySum.toFixed(12) + "\nNorm error = " + lastSimulation.normError.toExponential(3);
+      document.getElementById("qSampleResults").textContent = "Circuit valid. Run seeded sampling to compare empirical frequencies with theoretical probabilities.";
+      document.getElementById("qSampleCircuit").disabled = false;
+      document.getElementById("quantumAdvancedStatus").textContent = "SIMULATION PASS · " + lastSimulation.operationCount + " GATES";
+    } catch (error) {
+      lastSimulation = null;
+      document.getElementById("qSampleCircuit").disabled = true;
+      document.getElementById("quantumAdvancedStatus").textContent = "SIMULATION ERROR";
+      document.getElementById("qSampleResults").textContent = error.message;
+    }
+  };
+  document.getElementById("qSampleCircuit").onclick = () => {
+    if (!lastSimulation) return;
+    try {
+      const sample = sampleQuantumMeasurements(lastSimulation, { shots: 10000, seed: 20261201 });
+      document.getElementById("qSampleResults").textContent = "10,000 seeded samples · seed 20261201\n" +
+        Object.entries(sample.counts).map(([bits, count]) =>
+          "|" + bits + "⟩  " + count + " shots · " + (sample.frequencies[bits] * 100).toFixed(2) +
+          "% observed · " + (sample.theoreticalProbabilities[bits] * 100).toFixed(2) + "% expected"
+        ).join("\n");
+    } catch (error) {
+      document.getElementById("qSampleResults").textContent = "SAMPLING ERROR · " + error.message;
+    }
+  };
+  renderSequence();
 })();
