@@ -8,5 +8,15 @@ assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[],evaluationAu
 assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter,{...adapter,id:"robotics-second-adapter"}],evaluationAuthorized:true}).results[0].status,"blocked-ambiguous-adapter");
 const failed=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:()=>{throw Error("reference failure")}}],evaluationAuthorized:true});assert.equal(failed.failed,1);assert.equal(failed.results[0].status,"failed");
 assert.throws(()=>runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:undefined}],evaluationAuthorized:true}),/Invalid or duplicate/);
-const oversized=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:()=>({payload:"x".repeat(70000)})}],evaluationAuthorized:true});assert.equal(oversized.failed,1);assert.equal(oversized.results[0].status,"failed-invalid-or-oversized-result");
+const oversized=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:()=>({payload:"x".repeat(70000)})}],evaluationAuthorized:true});assert.equal(oversized.failed,1);assert.equal(oversized.results[0].status,"failed-invalid-result");
+for(const invalid of [
+ ()=>({value:NaN}),()=>({value:Infinity}),()=>({value:undefined}),
+ ()=>({value:()=>1}),()=>{const x={};x.self=x;return x;},
+ ()=>({value:new Date()}),()=>({value:{get unsafe(){return 1;}}}),
+ ()=>({value:Array.from({length:10001},(_,i)=>i)}),
+ ()=>{let x={};let p=x;for(let i=0;i<18;i++){p.child={};p=p.child;}return x;}
+]){
+ const result=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:invalid}],evaluationAuthorized:true});
+ assert.equal(result.failed,1);assert.equal(result.results[0].status,"failed-invalid-result");
+}
 console.log("PASS specialist task evaluator authorization, adapter uniqueness, bounded evidence, and failure handling.");
