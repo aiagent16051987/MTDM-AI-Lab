@@ -248,3 +248,19 @@ test("AI holdout evidence is generated from actual model predictions", async ({ 
   await expect(page.locator("#aiEvidenceStatus")).toContainText("EVIDENCE PASS", { timeout: 90_000 });
   await expect(page.locator("#aiEvalStatus")).toHaveText("HOLDOUT COMPLETE");
 });
+
+
+test("advanced quantum workbench builds a Bell circuit and samples reproducibly", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("tab", { name: /Quantum/i }).click();
+  await page.locator("#qAddH0").click();
+  await page.locator("#qAddCnot").click();
+  await page.locator("#qRunCircuit").click();
+  await expect(page.locator("#quantumAdvancedStatus")).toContainText("SIMULATION PASS");
+  await expect(page.locator("#qProbabilities")).toContainText("|00⟩  50.0000%");
+  await expect(page.locator("#qProbabilities")).toContainText("|11⟩  50.0000%");
+  await page.locator("#qSampleCircuit").click();
+  await expect(page.locator("#qSampleResults")).toContainText("10,000 seeded samples");
+  await expect(page.locator("#qSampleResults")).toContainText("|00⟩");
+  await expect(page.locator("#qSampleResults")).toContainText("|11⟩");
+});
