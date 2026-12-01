@@ -168,7 +168,29 @@ C1 out 0 1u
         <p id="blochVector" class="hint">Bloch vector: (0, 0, 1)</p>
         <pre id="quantumLog" class="log">Ready. Try H then Measure, or apply X and Z gates.</pre>
       </div>
-      <div class="notice"><b>Research scope</b><span>This is an exact state-vector calculation for one ideal qubit, not a noisy hardware model or scalable quantum computer. Two-qubit entanglement, density matrices, noise channels and circuit export are planned separately.</span></div>
+      <div class="panel quantum-advanced-panel">
+        <div class="panel-head"><strong>MULTI-QUBIT CIRCUIT SIMULATOR</strong><span id="quantumAdvancedStatus" class="status">READY · 2 QUBITS</span></div>
+        <p class="hint">Build an ideal circuit, inspect its complex state vector and theoretical basis probabilities, then run reproducible seeded classical samples.</p>
+        <div class="gate-row">
+          <button class="subtle-btn" id="qAddH0">H · q0</button>
+          <button class="subtle-btn" id="qAddH1">H · q1</button>
+          <button class="subtle-btn" id="qAddX0">X · q0</button>
+          <button class="subtle-btn" id="qAddCnot">CNOT · 0→1</button>
+          <button class="subtle-btn" id="qAddCZ">CZ · 0,1</button>
+          <button class="subtle-btn" id="qAddSwap">SWAP · 0↔1</button>
+          <button class="subtle-btn" id="qClear">Clear circuit</button>
+          <button class="primary-btn" id="qRunCircuit">Run circuit</button>
+          <button class="subtle-btn" id="qSampleCircuit" disabled>Sample 10,000 shots</button>
+        </div>
+        <p class="hint" id="qCircuitSequence">Circuit: empty · initial state |00⟩</p>
+        <div class="quantum-advanced-results">
+          <div><small>STATE VECTOR</small><pre id="qStateVector" class="log">Run a circuit to inspect amplitudes.</pre></div>
+          <div><small>THEORETICAL PROBABILITIES</small><pre id="qProbabilities" class="log">Awaiting circuit.</pre></div>
+        </div>
+        <pre id="qSampleResults" class="log">Sampling is disabled until a valid circuit has run.</pre>
+        <p class="hint">Scope: ideal state-vector mathematics, up to 8 qubits and 512 gates. Sampling uses a seeded pseudorandom classical generator; it is not a physical quantum measurement or hardware connection.</p>
+      </div>
+      <div class="notice"><b>Research scope</b><span>This is an exact state-vector calculation for one ideal qubit, not a noisy hardware model or scalable quantum computer. Multi-qubit gates and ideal state-vector entanglement are available in the workbench above; density matrices, noise channels and hardware execution are not implemented.</span></div>
       <div class="resource-row"><a href="https://qiskit.org/" target="_blank" rel="noreferrer">Qiskit ↗</a><a href="https://quantum.cloud.ibm.com/" target="_blank" rel="noreferrer">IBM Quantum ↗</a></div>
     </section>
     <section id="nano" class="workspace" role="tabpanel" aria-labelledby="tab-nano" tabindex="0">
