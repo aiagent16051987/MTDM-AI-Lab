@@ -121,7 +121,11 @@ try {
       const postAudit = auditCapabilities({ root });
       if (postAudit.status === "blocked") return { passed: false, code: "post-change-audit-blocked",
         summary: JSON.stringify(postAudit.summary) };
-      return { passed: true, evidence: { regressionTests: "passed", productionBuild: "passed", postChangeAudit: "passed" } };
+      return { passed: true, evidence: { schemaVersion: 1, checks: [
+        { id: "regression-tests", status: "passed", summary: "npm test exited successfully" },
+        { id: "production-build", status: "passed", summary: "npm run build exited successfully" },
+        { id: "post-change-capability-audit", status: "passed", summary: "Post-change capability audit was not blocked" }
+      ] } };
     },
     diagnose: ({ failure, attempt }) => ({
       retryable: attempt < 2 && ["regression-tests-failed", "production-build-failed"].includes(failure.code),
