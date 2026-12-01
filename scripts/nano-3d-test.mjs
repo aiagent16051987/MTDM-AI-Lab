@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {calculateLennardJonesForces3D,calculateNanoObservables3D,createNanoLattice3D,integrateNanoStep3D,lennardJonesPair3D} from "../nano-3d.mjs";
 const close=(a,b,t=1e-10)=>assert.ok(Math.abs(a-b)<=t,a+" != "+b);
-const eq=2**(1/6);const shiftedAtLJMinimum=lennardJonesPair3D(eq).forceMagnitude;\nconst cutoffForce=24/2.5*(2*(1/2.5)**12-(1/2.5)**6);close(shiftedAtLJMinimum,-cutoffForce,1e-10);
+const eq=2**(1/6);const shiftedAtLJMinimum=lennardJonesPair3D(eq).forceMagnitude;
+const cutoffForce=24/2.5*(2*(1/2.5)**12-(1/2.5)**6);close(shiftedAtLJMinimum,-cutoffForce,1e-10);
 close(lennardJonesPair3D(2.5).forceMagnitude,0,1e-12);
 const pair=[{x:5,y:5,z:5,vx:0,vy:0,vz:0},{x:6.5,y:5,z:5,vx:0,vy:0,vz:0}];
 const f=calculateLennardJonesForces3D(pair);close(f[0].fx+f[1].fx,0);close(f[0].fy+f[1].fy,0);close(f[0].fz+f[1].fz,0);
