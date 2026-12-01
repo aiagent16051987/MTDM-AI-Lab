@@ -50,16 +50,19 @@
       "publicWorkspace": true,
       "implementation": [
         "app.js",
-        "research-engine/ai-experiment-runner.mjs"
+        "research-engine/ai-experiment-runner.mjs",
+        "ai-neural-network.mjs"
       ],
       "evidence": [
         "scripts/ai-smoke-test.js",
         "tests/e2e/workspaces.spec.js",
-        "scripts/research-ai-test.mjs"
+        "scripts/research-ai-test.mjs",
+        "scripts/ai-neural-network-test.mjs"
       ],
       "limitations": [
         "Synthetic sensor dataset only; no evidence of real-world predictive performance or calibrated safety probabilities.",
-        "Research evidence is generated from the model's actual synthetic holdout predictions; it still does not validate real-world generalization or calibration."
+        "Research evidence is generated from the model's actual synthetic holdout predictions; it still does not validate real-world generalization or calibration.",
+        "A bounded single-hidden-layer MLP with finite-difference gradient checks and four optimizers is available as an experimental engine; CNN training, dataset governance, calibration and production generalization remain unimplemented."
       ]
     },
     {
@@ -110,17 +113,20 @@
       "implementation": [
         "advanced-labs.js",
         "nano-core.mjs",
-        "research-engine/nano-experiment-runner.mjs"
+        "research-engine/nano-experiment-runner.mjs",
+        "nano-3d.mjs"
       ],
       "evidence": [
         "scripts/nano-core-test.mjs",
         "tests/e2e/workspaces.spec.js",
-        "scripts/research-nano-test.mjs"
+        "scripts/research-nano-test.mjs",
+        "scripts/nano-3d-test.mjs"
       ],
       "limitations": [
         "Seeded two-dimensional Lennard-Jones model with velocity-Verlet integration, shifted pair potential and reflecting boundaries; all quantities use reduced units.",
         "Not validated material-specific molecular dynamics, quantum chemistry, biological nanorobotics or research-grade thermodynamics; physical use requires validated potentials and convergence studies.",
-        "Internal research bridge checks pair-force symmetry and momentum conservation for a bounded seeded 2D reduced-unit fixture; it is not a validated material model."
+        "Internal research bridge checks pair-force symmetry and momentum conservation for a bounded seeded 2D reduced-unit fixture; it is not a validated material model.",
+        "A separate bounded 3D Lennard-Jones periodic-box demonstration with velocity-Verlet is experimental; electrostatics, validated material force fields, long-range methods and ensemble thermodynamics remain unimplemented."
       ]
     },
     {
