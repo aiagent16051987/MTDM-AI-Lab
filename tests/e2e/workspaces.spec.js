@@ -279,7 +279,7 @@ test("advanced engineering workbench executes all four existing domain engines",
 
   await page.locator("#runAdvancedElectronics").click();
   await expect(page.locator("#advancedElectronicsStatus")).toContainText("PASS");
-  await expect(page.locator("#advancedElectronicsOutput")).toContainText("MNA");
+  await expect(page.locator("#advancedElectronicsOutput")).toContainText("modified nodal analysis");
 
   await page.locator("#runAdvancedManufacturing").click();
   await expect(page.locator("#advancedManufacturingStatus")).toContainText("PASS");
