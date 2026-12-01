@@ -258,6 +258,8 @@ try {
   });
   report.specialistTaskEvaluation = {
     mode: specialistTaskEvaluation.mode, status: specialistTaskEvaluation.status,
+    qualification: specialistTaskEvaluation.qualification,
+    engineeringAcceptanceCriteriaVerified: specialistTaskEvaluation.engineeringAcceptanceCriteriaVerified,
     requestedTasks: specialistTaskEvaluation.requestedTasks, evaluatedTasks: specialistTaskEvaluation.evaluatedTasks,
     passed: specialistTaskEvaluation.passed, failed: specialistTaskEvaluation.failed, blocked: specialistTaskEvaluation.blocked,
     results: specialistTaskEvaluation.results.map(({taskId,adapterId,status,error})=>({taskId,adapterId,status,...(error?{error}:{})})),
