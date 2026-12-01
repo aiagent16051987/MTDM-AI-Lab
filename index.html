@@ -27,7 +27,8 @@
       <button type="button" role="tab" aria-selected="false" aria-controls="quantum" class="tab" id="tab-quantum" data-tab="quantum">05 / Quantum</button>
       <button type="button" role="tab" aria-selected="false" aria-controls="nano" class="tab" id="tab-nano" data-tab="nano">06 / Nano Lab</button>
       <button type="button" role="tab" aria-selected="false" aria-controls="printing" class="tab" id="tab-printing" data-tab="printing">07 / 3D Printing</button>
-    </nav>
+    
+      <button type="button" role="tab" aria-selected="false" aria-controls="advanced-engineering" class="tab" id="tab-advanced-engineering" data-tab="advanced-engineering">08 / Advanced Engineering</button></nav>
     <section id="electronics" class="workspace active" role="tabpanel" aria-labelledby="tab-electronics" tabindex="0">
       <div class="section-head"><div><p class="eyebrow">CIRCUIT ENGINEERING</p><h2>Circuit Simulator</h2><p>Run real SPICE netlists with DC operating-point, transient and AC small-signal analysis.</p></div><span class="engine-tag">SPICE-TS ENGINE</span></div>
       <div class="panel schematic-panel">
@@ -379,6 +380,57 @@ C1 out 0 1u
       <div class="resource-row"><a href="https://www.iso.org/committee/629086.html" target="_blank" rel="noreferrer">ISO/ASTM additive manufacturing standards ↗</a><a href="https://www.nist.gov/additive-manufacturing" target="_blank" rel="noreferrer">NIST additive manufacturing ↗</a><a href="https://www.prusa3d.com/page/prusaslicer_424/" target="_blank" rel="noreferrer">PrusaSlicer ↗</a><a href="https://ultimaker.com/software/ultimaker-cura/" target="_blank" rel="noreferrer">UltiMaker Cura ↗</a></div>
     </section>
 
+
+
+    <section id="advanced-engineering" class="workspace" role="tabpanel" aria-labelledby="tab-advanced-engineering" tabindex="0">
+      <div class="section-head"><div><p class="eyebrow">MULTI-DOMAIN ENGINEERING</p><h2>Advanced Engineering Workbench</h2><p>Interactive demonstrations using the existing deterministic engineering engines. Each model reports its assumptions and limits.</p></div><span class="engine-tag">ROBOTICS · ELECTRONICS · AI · MANUFACTURING</span></div>
+      <div class="advanced-workbench-grid">
+        <article class="panel">
+          <div class="panel-head"><strong>ROBOTICS · CONTROL & DYNAMICS</strong><span id="advancedRoboticsStatus" class="status">READY</span></div>
+          <p class="hint">Bounded PID control, DC motor response, planar rigid-body integration and motion-profile planning.</p>
+          <div class="advanced-input-grid">
+            <label>PID gain Kp<input id="advPidKp" type="number" min="0" max="100" step="0.1" value="2.5"></label>
+            <label>Target speed (rad/s)<input id="advPidTarget" type="number" min="0" max="100" step="0.1" value="8"></label>
+            <label>Motor supply limit (V)<input id="advMotorVoltage" type="number" min="1" max="48" step="1" value="12"></label>
+          </div>
+          <button id="runAdvancedRobotics" class="primary-btn">Run robotics model</button>
+          <pre id="advancedRoboticsOutput" class="log" aria-live="polite">Ready. Adjust parameters and run the deterministic model.</pre>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><strong>ELECTRONICS · MNA & TRANSIENT</strong><span id="advancedElectronicsStatus" class="status">READY</span></div>
+          <p class="hint">Resistive DC network solution by modified nodal analysis and closed-form ideal RC transient response.</p>
+          <div class="advanced-input-grid">
+            <label>Supply (V)<input id="advSupply" type="number" min="-100" max="100" step="0.1" value="12"></label>
+            <label>R1 (Ω)<input id="advR1" type="number" min="0.01" max="100000000" value="20000"></label>
+            <label>R2 (Ω)<input id="advR2" type="number" min="0.01" max="100000000" value="10000"></label>
+            <label>Capacitance (F)<input id="advCap" type="number" min="0.000000000001" max="10" step="0.000001" value="0.000001"></label>
+          </div>
+          <button id="runAdvancedElectronics" class="primary-btn">Run circuit models</button>
+          <pre id="advancedElectronicsOutput" class="log" aria-live="polite">Ready. Values are SI units.</pre>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><strong>MANUFACTURING · LAYER & THERMAL</strong><span id="advancedManufacturingStatus" class="status">READY</span></div>
+          <p class="hint">Rectangular-prism layer schedule and material-volume approximation with a separate lumped thermal step.</p>
+          <div class="advanced-input-grid">
+            <label>X (mm)<input id="advPrintX" type="number" min="0.1" max="1000" step="0.1" value="40"></label>
+            <label>Y (mm)<input id="advPrintY" type="number" min="0.1" max="1000" step="0.1" value="30"></label>
+            <label>Z (mm)<input id="advPrintZ" type="number" min="0.1" max="1000" step="0.1" value="20"></label>
+            <label>Layer height (mm)<input id="advLayer" type="number" min="0.05" max="2" step="0.05" value="0.2"></label>
+            <label>Infill (%)<input id="advInfill" type="number" min="0" max="100" step="1" value="20"></label>
+          </div>
+          <button id="runAdvancedManufacturing" class="primary-btn">Run manufacturing model</button>
+          <pre id="advancedManufacturingOutput" class="log" aria-live="polite">Ready. Geometry is an axis-aligned rectangular prism.</pre>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><strong>AI · TRAINING & EVALUATION</strong><span id="advancedAIStatus" class="status">READY</span></div>
+          <p class="hint">Train a deterministic binary logistic-regression baseline on a generated teaching dataset and inspect holdout metrics.</p>
+          <p class="hint">The dataset is synthetic and is not evidence of real-world model performance.</p>
+          <button id="runAdvancedAI" class="primary-btn">Train and evaluate AI model</button>
+          <pre id="advancedAIOutput" class="log" aria-live="polite">Ready. Training runs locally in your browser.</pre>
+        </article>
+      </div>
+      <div class="notice"><b>Engineering scope</b><span>These are bounded educational/research models, not complete commercial solvers, experimental validation, certified manufacturing outputs or hardware-control systems. Review equations, units, assumptions and limitations before relying on results.</span></div>
+    </section>
 
     <footer><span>© MTDM AI Lab · Multi-Tech Digital Manufacturing & AI Laboratory</span><span>Open tools · Browser execution · No MTDM server required</span></footer>
   </main>
