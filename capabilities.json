@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-25",
+  "updatedAt": "2026-12-01",
   "policy": "Capability status describes verified software scope, not scientific validity or hardware readiness.",
   "capabilities": [
     {
@@ -144,6 +144,33 @@
         "FDM/pellet material and throughput use simplified shell, bead-width and layer-height assumptions; other process throughput defaults are illustrative, not machine-validated. Bioprinting is research overview only and is excluded from estimation.",
         "Not CAD, production slicing, G-code generation, machine control, certified process planning or a supplier quotation.",
         "Research bridge records deterministic dimension-based estimator outputs with user-supplied process assumptions; it is not CAD mesh validation, slicing or machine calibration."
+      ]
+    },
+    {
+      "id": "advanced-engineering",
+      "name": "Advanced multi-domain engineering workbench",
+      "status": "experimental",
+      "publicWorkspace": true,
+      "implementation": [
+        "advanced-engine-workbench.js",
+        "robotics-advanced.mjs",
+        "electronics-advanced.mjs",
+        "manufacturing-advanced.mjs",
+        "ai-engine.mjs"
+      ],
+      "evidence": [
+        "tests/e2e/workspaces.spec.js",
+        "scripts/robotics-advanced-test.mjs",
+        "scripts/electronics-advanced-test.mjs",
+        "scripts/manufacturing-advanced-test.mjs",
+        "scripts/ai-engine-test.mjs"
+      ],
+      "limitations": [
+        "Interactive browser panels invoke existing bounded deterministic models; they do not establish independent scientific validation or commercial solver fidelity.",
+        "Robotics panel is a simplified DC motor/PID and planar rigid-body demonstration, not a safety-rated controller.",
+        "Electronics panel covers a bounded resistive DC network and ideal first-order RC transient, not complete nonlinear transient SPICE.",
+        "Manufacturing panel estimates axis-aligned rectangular-prism layers and material volume; it does not import arbitrary CAD meshes, generate production toolpaths or G-code.",
+        "AI panel trains on synthetic data and does not establish real-world generalization, calibration or production readiness."
       ]
     },
     {
