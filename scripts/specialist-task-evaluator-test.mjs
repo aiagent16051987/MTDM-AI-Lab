@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {runSpecialistTaskEvaluations} from "../evolution-engine/specialist-task-evaluator.mjs";
+const task={taskId:"robotics:rigid-body-dynamics-3d",domain:"robotics",workstream:"rigid-body-dynamics-3d"};
+const adapter={id:"robotics-rigid-body-dynamics-3d",supports:x=>x.domain==="robotics"&&x.workstream==="rigid-body-dynamics-3d",execute:()=>({energy:1.25,stable:true})};
+assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter]}).status,"blocked-evaluation-not-authorized");
+const pass=runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter],evaluationAuthorized:true});assert.equal(pass.status,"passed");assert.equal(pass.passed,1);assert.equal(pass.results[0].evidence.schemaVersion,1);assert.equal(pass.safety.sourceWrites,false);
+assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[],evaluationAuthorized:true}).blocked,1);
+assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter,{...adapter,id:"robotics-second-adapter"}],evaluationAuthorized:true}).results[0].status,"blocked-ambiguous-adapter");
+const failed=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:()=>{throw Error("reference failure")}}],evaluationAuthorized:true});assert.equal(failed.failed,1);assert.equal(failed.results[0].status,"failed");
+assert.throws(()=>runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:undefined}],evaluationAuthorized:true}),/Invalid or duplicate/);
+console.log("PASS specialist task evaluator authorization, adapter uniqueness, bounded evidence, and failure handling.");
