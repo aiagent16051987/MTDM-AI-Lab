@@ -43,7 +43,7 @@ For the browser suite, install Chromium with `npx playwright install chromium`, 
 
 ## Automation and release
 
-GitHub Actions runs the repository's regression, security/dependency, maintenance and browser checks. GitHub Pages deployment is tied to the repository's protected release workflow. Automated maintenance can evaluate deterministic reference models and stage bounded changes for review; it does not have unrestricted source execution, hardware control, automatic merge or automatic production-release authority.
+GitHub Actions runs the repository's regression, security/dependency, maintenance and browser checks. Pages deployment is a manual workflow: it requires an explicit human `release_approved` confirmation and successful build and browser-audit jobs on `main`. Automated maintenance can evaluate deterministic reference models and stage bounded changes for review; it does not have unrestricted source execution, hardware control, automatic merge or automatic production-release authority.
 
 A green build or browser run validates only the tested software paths. It does not establish scientific accuracy, production readiness, physical safety or engineering certification.
 
