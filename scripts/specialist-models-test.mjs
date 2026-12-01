@@ -17,5 +17,5 @@ const thermal=thermalStress1D({initialTemperature:100,ambientTemperature:20,heat
 assert.deepEqual(conv2dValid([[1,2,3],[4,5,6],[7,8,9]],[[1,0],[0,1]]),[[6,8],[12,14]]);
 const metrics=evaluateBinaryClassifier({actual:[1,1,0,0],predicted:[1,0,1,0]});assert.equal(metrics.tp,1);assert.equal(metrics.fp,1);assert.equal(metrics.fn,1);assert.equal(metrics.tn,1);assert.equal(metrics.f1,0.5);
 assert.throws(()=>rigidBody3DStep({position:[0,0,0],velocity:[0,0,0],angularVelocity:[0,0,0]},[0,0,0],[0,0,0],{mass:0,inertia:[1,1,1],dt:0.01}),RangeError);
-assert.throws(()=>verifyGcodeStatic({gcode:"M112"}),undefined);
+assert.equal(verifyGcodeStatic({gcode:"M112"}).valid,false);
 console.log("PASS 15 bounded specialist workstream models: 3D rigid-body, contact/friction, trajectory, swarm, nonlinear diode transient, AC response, buck converter, electrostatics, force-field checks, mesh topology, mesh slicing, G-code static verification, thermal stress, CNN convolution kernel and binary evaluation.");
