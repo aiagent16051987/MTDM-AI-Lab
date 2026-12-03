@@ -263,7 +263,7 @@ try {
     requestedTasks: specialistTaskEvaluation.requestedTasks, evaluatedTasks: specialistTaskEvaluation.evaluatedTasks,
     passed: specialistTaskEvaluation.passed, failed: specialistTaskEvaluation.failed, blocked: specialistTaskEvaluation.blocked,
     unverifiedAcceptanceCriteria: specialistTaskEvaluation.results.reduce((sum,item)=>sum+(item.unverifiedAcceptanceCriteria||0),0),
-    results: specialistTaskEvaluation.results.map(({taskId,adapterId,status,error,qualification,acceptanceCriteriaEvaluated,unverifiedAcceptanceCriteria})=>({taskId,adapterId,status,qualification,acceptanceCriteriaEvaluated,unverifiedAcceptanceCriteria,...(error?{error}:{})})),
+    results: specialistTaskEvaluation.results.map(({taskId,adapterId,status,error,qualification,acceptanceCriteriaEvaluated,acceptanceCriteria,unverifiedAcceptanceCriteria})=>({taskId,adapterId,status,qualification,acceptanceCriteriaEvaluated,acceptanceCriteria,unverifiedAcceptanceCriteria,...(error?{error}:{})})),
     safety: specialistTaskEvaluation.safety
   };
   if(specialistTaskEvaluation.failed||specialistTaskEvaluation.blocked||specialistTaskEvaluation.evaluatedTasks!==autonomousEngineeringPlan.tasks.length||specialistTaskEvaluation.engineeringAcceptanceCriteriaVerified!==false){
