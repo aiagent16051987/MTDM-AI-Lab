@@ -2,6 +2,7 @@ const ID=/^[a-z][a-z0-9-]{0,63}$/;
 const MAX_RESULT_BYTES=65536;
 const MAX_RESULT_DEPTH=16;
 const MAX_RESULT_NODES=10000;
+import {validateSpecialistAcceptance} from "./specialist-independent-validation.mjs";
 
 function validateJsonValue(value,{seen=new WeakSet(),depth=0,nodes={count:0}}={}){
  nodes.count+=1;
@@ -43,7 +44,10 @@ export function runSpecialistTaskEvaluations({tasks,adapters,evaluationAuthorize
  const matches=adapters.filter(a=>a.domain===task.domain&&a.workstream===task.workstream&&a.supports(task));if(matches.length!==1)return{taskId,status:matches.length?"blocked-ambiguous-adapter":"blocked-no-specialist-adapter"};
  try{
   const result=serializeBoundedResult(matches[0].execute());
-  return{taskId,adapterId:matches[0].id,status:"passed-reference-only",qualification:"not-engineering-qualified",acceptanceCriteriaEvaluated:false,acceptanceCriteria:task.acceptanceCriteria.map((criterion,index)=>({criterionId:task.workstream+"-criterion-"+(index+1),description:criterion,status:"not-evaluated",reason:"No criterion-specific independent validator is registered for this workstream."})),unverifiedAcceptanceCriteria:task.acceptanceCriteria.length,evidence:{schemaVersion:1,checks:[{id:"specialist-reference-evaluation",status:"passed",summary:"Trusted deterministic reference adapter executed and its output passed strict JSON integrity and resource-boundary checks. Task-specific engineering acceptance criteria were not evaluated."}]},result};
+  const independent=validateSpecialistAcceptance({domain:task.domain,workstream:task.workstream,result});
+  const acceptanceCriteria=task.acceptanceCriteria.map((description,index)=>({criterionId:task.workstream+"-criterion-"+(index+1),description,...independent.criteria[index]}));
+  const failedCriteria=independent.failed,unverifiedAcceptanceCriteria=independent.notEvaluated;
+  return{taskId,adapterId:matches[0].id,status:failedCriteria?"failed-independent-reference-check":unverifiedAcceptanceCriteria?"passed-reference-only":"passed-independent-reference-check",qualification:"not-engineering-qualified",acceptanceCriteriaEvaluated:true,acceptanceCriteria,passedAcceptanceCriteria:independent.passed,failedAcceptanceCriteria:failedCriteria,unverifiedAcceptanceCriteria,evidence:{schemaVersion:1,validatorId:independent.validatorId,qualification:independent.qualification,checks:acceptanceCriteria.map(c=>({id:c.criterionId,status:c.status,summary:c.reason}))},result};
  }catch(error){return{taskId,adapterId:matches[0].id,status:"failed-invalid-result",error:String(error?.message||error).slice(0,1000)};}});
  const passed=results.filter(x=>x.status==="passed-reference-only").length,failed=results.filter(x=>x.status==="failed"||x.status==="failed-invalid-result").length,blocked=results.length-passed-failed;
  return{schemaVersion:1,mode:"evaluation-only",status:failed||blocked?"incomplete":"reference-evaluations-passed-not-engineering-qualified",qualification:"not-engineering-qualified",engineeringAcceptanceCriteriaVerified:false,requestedTasks:tasks.length,evaluatedTasks:results.length,passed,failed,blocked,results,safety:{sourceWrites:false,arbitraryCodeExecution:false,shellCommands:false,dependencyChanges:false,workflowChanges:false,hardwareControl:false,automaticMerge:false,automaticRelease:false}};
