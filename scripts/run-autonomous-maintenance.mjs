@@ -262,9 +262,7 @@ try {
     engineeringAcceptanceCriteriaVerified: specialistTaskEvaluation.engineeringAcceptanceCriteriaVerified,
     requestedTasks: specialistTaskEvaluation.requestedTasks, evaluatedTasks: specialistTaskEvaluation.evaluatedTasks,
     passed: specialistTaskEvaluation.passed, failed: specialistTaskEvaluation.failed, blocked: specialistTaskEvaluation.blocked,
-    engineeringAcceptanceCriteriaVerified: specialistTaskEvaluation.engineeringAcceptanceCriteriaVerified,
     unverifiedAcceptanceCriteria: specialistTaskEvaluation.results.reduce((sum,item)=>sum+(item.unverifiedAcceptanceCriteria||0),0),
-    qualification: specialistTaskEvaluation.qualification,
     results: specialistTaskEvaluation.results.map(({taskId,adapterId,status,error,qualification,acceptanceCriteriaEvaluated,unverifiedAcceptanceCriteria})=>({taskId,adapterId,status,qualification,acceptanceCriteriaEvaluated,unverifiedAcceptanceCriteria,...(error?{error}:{})})),
     safety: specialistTaskEvaluation.safety
   };
