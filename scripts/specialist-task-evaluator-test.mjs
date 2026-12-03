@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {runSpecialistTaskEvaluations} from "../evolution-engine/specialist-task-evaluator.mjs";
-const task={taskId:"robotics:rigid-body-dynamics-3d",domain:"robotics",workstream:"rigid-body-dynamics-3d"};
+const task={taskId:"robotics:rigid-body-dynamics-3d",domain:"robotics",workstream:"rigid-body-dynamics-3d",acceptanceCriteria:["SI units explicit","Independent benchmark coverage","Convergence measured"]};
 const adapter={id:"robotics-rigid-body-dynamics-3d",domain:"robotics",workstream:"rigid-body-dynamics-3d",supports:x=>x.domain==="robotics"&&x.workstream==="rigid-body-dynamics-3d",execute:()=>({energy:1.25,stable:true})};
 assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter]}).status,"blocked-evaluation-not-authorized");
 const pass=runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter],evaluationAuthorized:true});assert.equal(pass.status,"reference-evaluations-passed-not-engineering-qualified");assert.equal(pass.passed,1);assert.equal(pass.qualification,"not-engineering-qualified");assert.equal(pass.engineeringAcceptanceCriteriaVerified,false);assert.equal(pass.results[0].status,"passed-reference-only");assert.equal(pass.results[0].evidence.schemaVersion,1);assert.equal(pass.results[0].acceptanceCriteriaEvaluated,false);assert.equal(pass.results[0].unverifiedAcceptanceCriteria,3);assert.equal(pass.safety.sourceWrites,false);
