@@ -262,10 +262,13 @@ try {
     engineeringAcceptanceCriteriaVerified: specialistTaskEvaluation.engineeringAcceptanceCriteriaVerified,
     requestedTasks: specialistTaskEvaluation.requestedTasks, evaluatedTasks: specialistTaskEvaluation.evaluatedTasks,
     passed: specialistTaskEvaluation.passed, failed: specialistTaskEvaluation.failed, blocked: specialistTaskEvaluation.blocked,
-    results: specialistTaskEvaluation.results.map(({taskId,adapterId,status,error})=>({taskId,adapterId,status,...(error?{error}:{})})),
+    engineeringAcceptanceCriteriaVerified: specialistTaskEvaluation.engineeringAcceptanceCriteriaVerified,
+    unverifiedAcceptanceCriteria: specialistTaskEvaluation.results.reduce((sum,item)=>sum+(item.unverifiedAcceptanceCriteria||0),0),
+    qualification: specialistTaskEvaluation.qualification,
+    results: specialistTaskEvaluation.results.map(({taskId,adapterId,status,error,qualification,acceptanceCriteriaEvaluated,unverifiedAcceptanceCriteria})=>({taskId,adapterId,status,qualification,acceptanceCriteriaEvaluated,unverifiedAcceptanceCriteria,...(error?{error}:{})})),
     safety: specialistTaskEvaluation.safety
   };
-  if(specialistTaskEvaluation.failed||specialistTaskEvaluation.blocked||specialistTaskEvaluation.evaluatedTasks!==autonomousEngineeringPlan.tasks.length){
+  if(specialistTaskEvaluation.failed||specialistTaskEvaluation.blocked||specialistTaskEvaluation.evaluatedTasks!==autonomousEngineeringPlan.tasks.length||specialistTaskEvaluation.engineeringAcceptanceCriteriaVerified!==false){
     rollbackAll();throw new Error("Specialist task evaluation incomplete; maintenance is blocked.");
   }
 
