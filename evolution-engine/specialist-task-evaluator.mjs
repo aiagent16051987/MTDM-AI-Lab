@@ -37,9 +37,10 @@ function serializeBoundedResult(value){
 export function runSpecialistTaskEvaluations({tasks,adapters,evaluationAuthorized=false}){
  if(!Array.isArray(tasks)||!Array.isArray(adapters))throw new TypeError("Specialist evaluation requires task and adapter arrays");
  if(evaluationAuthorized!==true)return{schemaVersion:1,mode:"evaluation-only",status:"blocked-evaluation-not-authorized",requestedTasks:tasks.length,evaluatedTasks:0,passed:0,failed:0,blocked:tasks.length,results:[],safety:{sourceWrites:false,arbitraryCodeExecution:false,shellCommands:false,dependencyChanges:false,workflowChanges:false,hardwareControl:false,automaticMerge:false,automaticRelease:false}};
- const ids=new Set();for(const a of adapters){if(!a||!ID.test(a.id||"")||typeof a.supports!=="function"||typeof a.execute!=="function"||ids.has(a.id))throw new TypeError("Invalid or duplicate trusted evaluation adapter");ids.add(a.id);}
- const results=tasks.map(task=>{const taskId=task?.taskId||null;if(!task||!ID.test(task.domain||"")||!ID.test(task.workstream||""))return{taskId,status:"blocked-invalid-task-contract"};
- const matches=adapters.filter(a=>a.supports(task));if(matches.length!==1)return{taskId,status:matches.length?"blocked-ambiguous-adapter":"blocked-no-specialist-adapter"};
+ const ids=new Set();for(const a of adapters){if(!a||!ID.test(a.id||"")||!ID.test(a.domain||"")||!ID.test(a.workstream||"")||typeof a.supports!=="function"||typeof a.execute!=="function"||ids.has(a.id))throw new TypeError("Invalid or duplicate trusted evaluation adapter contract");ids.add(a.id);}
+ const taskIds=new Set();for(const task of tasks){if(!task||!ID.test(task.domain||"")||!ID.test(task.workstream||"")||task.taskId!==task.domain+":"+task.workstream||!Array.isArray(task.acceptanceCriteria)||task.acceptanceCriteria.length<2||task.acceptanceCriteria.some(item=>typeof item!=="string"||!item.trim()))throw new TypeError("Invalid specialist task contract");if(taskIds.has(task.taskId))throw new TypeError("Duplicate specialist task identifier");taskIds.add(task.taskId);}
+ const results=tasks.map(task=>{const taskId=task.taskId;
+ const matches=adapters.filter(a=>a.domain===task.domain&&a.workstream===task.workstream&&a.supports(task));if(matches.length!==1)return{taskId,status:matches.length?"blocked-ambiguous-adapter":"blocked-no-specialist-adapter"};
  try{
   const result=serializeBoundedResult(matches[0].execute());
   return{taskId,adapterId:matches[0].id,status:"passed-reference-only",qualification:"not-engineering-qualified",evidence:{schemaVersion:1,checks:[{id:"specialist-reference-evaluation",status:"passed",summary:"Trusted deterministic specialist evaluation completed; output passed finite-number, plain-object, depth, node-count and byte-boundary checks."}]},result};
