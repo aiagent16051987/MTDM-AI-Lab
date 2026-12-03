@@ -20,7 +20,12 @@ assert.equal(all.passed,21);
 assert.equal(all.failed,0);
 assert.equal(all.blocked,0);
 assert.equal(new Set(all.results.map(x=>x.adapterId)).size,21);
-assert.ok(all.results.every(x=>x.evidence?.checks?.every(c=>c.status==="passed")));
+assert.ok(all.results.every(x=>Array.isArray(x.acceptanceCriteria)&&x.acceptanceCriteria.length>=2&&x.evidence?.checks?.length===x.acceptanceCriteria.length));
+assert.ok(all.results.every(x=>x.evidence.checks.every(c=>["passed","not-evaluated"].includes(c.status))));
+assert.equal(all.results.reduce((n,x)=>n+x.passedAcceptanceCriteria,0),23);
+assert.equal(all.results.reduce((n,x)=>n+x.unverifiedAcceptanceCriteria,0),40);
+assert.equal(all.results.reduce((n,x)=>n+x.failedAcceptanceCriteria,0),0);
+assert.ok(all.results.every(x=>x.qualification==="not-engineering-qualified"));
 assert.equal(all.safety.automaticMerge,false);
 assert.equal(all.safety.automaticRelease,false);
 
