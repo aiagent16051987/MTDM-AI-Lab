@@ -9,7 +9,7 @@ assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[],evaluationAu
 assert.throws(()=>runSpecialistTaskEvaluations({tasks:[task,task],adapters:[adapter],evaluationAuthorized:true}),/Duplicate specialist task/);
 assert.throws(()=>runSpecialistTaskEvaluations({tasks:[{...task,taskId:"robotics:other"}],adapters:[adapter],evaluationAuthorized:true}),/Invalid specialist task contract/);
 assert.throws(()=>runSpecialistTaskEvaluations({tasks:[{...task,acceptanceCriteria:["only one"]}],adapters:[adapter],evaluationAuthorized:true}),/Invalid specialist task contract/);
-assert.throws(()=>runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,workstream:"different-stream"}],evaluationAuthorized:true}),/Invalid or duplicate trusted evaluation adapter contract/);
+assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,workstream:"different-stream"}],evaluationAuthorized:true}).results[0].status,"blocked-no-specialist-adapter");
 
 assert.equal(runSpecialistTaskEvaluations({tasks:[task],adapters:[adapter,{...adapter,id:"robotics-second-adapter"}],evaluationAuthorized:true}).results[0].status,"blocked-ambiguous-adapter");
 const failed=runSpecialistTaskEvaluations({tasks:[task],adapters:[{...adapter,execute:()=>{throw Error("reference failure")}}],evaluationAuthorized:true});assert.equal(failed.failed,1);assert.equal(failed.results[0].status,"failed-invalid-result");
