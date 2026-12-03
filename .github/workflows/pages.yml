@@ -1,8 +1,12 @@
 name: Deploy MTDM AI Lab Studio
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      release_approved:
+        description: 'Confirm human approval to deploy the validated main-branch build'
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -78,6 +82,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   deploy:
+    if: github.ref == 'refs/heads/main' && inputs.release_approved == true
     needs: [build, browser-audit]
     permissions:
       pages: write
@@ -91,6 +96,7 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
   verify-live:
+    if: github.ref == 'refs/heads/main' && inputs.release_approved == true
     needs: deploy
     runs-on: ubuntu-24.04
     steps:

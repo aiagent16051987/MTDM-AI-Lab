@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {bjtForwardActive,nmosLevel1,smallSignalVoltageDivider} from "../electronics-device-models.mjs";
+let m=nmosLevel1({vgs:0.5,vds:1,vth:1});assert.equal(m.region,"cutoff");assert.equal(m.id,0);
+m=nmosLevel1({vgs:2,vds:0.2,vth:1,beta:0.01});assert.equal(m.region,"triode");assert.ok(m.id>0&&m.gm>0);
+const sat=nmosLevel1({vgs:2,vds:3,vth:1,beta:0.01});assert.equal(sat.region,"saturation");assert.ok(sat.id>m.id);
+assert.equal(nmosLevel1({vgs:2,vds:-1}).id,0);
+assert.throws(()=>nmosLevel1({vgs:NaN}),TypeError);
+assert.throws(()=>nmosLevel1({vgs:100,vds:1}),RangeError);
+const b=bjtForwardActive({vbe:0.65,beta:100});assert.equal(b.region,"forward-active");assert.ok(b.ic>0&&b.gm>0&&b.rpi>0);
+assert.equal(bjtForwardActive({vbe:0}).ic,0);
+assert.throws(()=>bjtForwardActive({vbe:3}),RangeError);
+const ac=smallSignalVoltageDivider({r1:10000,r2:10000,sourceResistance:0});assert.ok(Math.abs(ac.gain-0.5)<1e-12);
+assert.ok(Math.abs(smallSignalVoltageDivider({r1:10000,r2:10000,load:10000}).gain-1/3)<1e-12);
+assert.throws(()=>smallSignalVoltageDivider({r1:0,r2:10000}),RangeError);
+console.log("PASS bounded MOSFET/BJT operating-point and small-signal divider models, region boundaries, monotonic checks and invalid-input rejection.");
