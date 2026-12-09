@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {rigidBody3DStep,contactPenalty3D,optimizeTrapezoid1D,swarmConsensusStep,diodeTransientRC,acRCResponse,buckConverterAverage,coulombPair3D,validateLJForceField,validateTriangleMesh,sliceTriangleMeshZ,verifyGcodeStatic,thermalStress1D,conv2dValid,evaluateBinaryClassifier} from "../evolution-engine/specialist-models.mjs";
+import {rigidBodyQuaternionStep,rigidBody3DStep,contactPenalty3D,optimizeTrapezoid1D,swarmConsensusStep,diodeTransientRC,acRCResponse,buckConverterAverage,coulombPair3D,validateLJForceField,validateTriangleMesh,sliceTriangleMeshZ,verifyGcodeStatic,thermalStress1D,conv2dValid,evaluateBinaryClassifier} from "../evolution-engine/specialist-models.mjs";
 const body=rigidBody3DStep({position:[0,0,0],velocity:[0,0,0],angularVelocity:[0,0,0] },[2,0,0],[0,0,1],{mass:2,inertia:[1,1,1],dt:0.01});assert.ok(Math.abs(body.position[0]-0.0001)<1e-12);assert.ok(body.kineticEnergy>0);
 const contact=contactPenalty3D({position:[0,0,0.4],velocity:[1,0,-1],radius:0.5,stiffness:1000,friction:0.5});assert.ok(contact.normalForce[2]>0);assert.ok(contact.frictionForce[0]<0);
 const traj=optimizeTrapezoid1D({distance:10,maxVelocity:2,maxAcceleration:1});assert.equal(traj.points.at(-1).x,10);assert.equal(traj.points.at(-1).v,0);
@@ -19,3 +19,14 @@ const metrics=evaluateBinaryClassifier({actual:[1,1,0,0],predicted:[1,0,1,0]});a
 assert.throws(()=>rigidBody3DStep({position:[0,0,0],velocity:[0,0,0],angularVelocity:[0,0,0]},[0,0,0],[0,0,0],{mass:0,inertia:[1,1,1],dt:0.01}),RangeError);
 assert.equal(verifyGcodeStatic({gcode:"M112"}).valid,false);
 console.log("PASS 15 bounded specialist workstream models: 3D rigid-body, contact/friction, trajectory, swarm, nonlinear diode transient, AC response, buck converter, electrostatics, force-field checks, mesh topology, mesh slicing, G-code static verification, thermal stress, CNN convolution kernel and binary evaluation.");
+
+const qStep=rigidBodyQuaternionStep({position:[0,0,0],velocity:[0,0,0],orientation:[1,0,0,0],angularVelocity:[0,0,1]},[0,0,0],[0,0,0],{mass:1,inertia:[1,1,1],dt:0.01});
+assert.ok(Math.abs(Math.hypot(...qStep.orientation)-1)<1e-12);
+assert.ok(qStep.orientation[3]>0 && qStep.orientation[0]<1);
+assert.deepEqual(qStep.position,[0,0,0]);
+const gyroStep=rigidBodyQuaternionStep({position:[0,0,0],velocity:[0,0,0],orientation:[1,0,0,0],angularVelocity:[1,1,0]},[0,0,0],[0,0,0],{mass:1,inertia:[1,2,3],dt:0.001});
+assert.ok(Math.abs(gyroStep.angularAcceleration[2]+1/3)<1e-12);
+assert.ok(Math.abs(Math.hypot(...gyroStep.orientation)-1)<1e-12);
+assert.throws(()=>rigidBodyQuaternionStep({position:[0,0,0],velocity:[0,0,0],orientation:[0,0,0,0],angularVelocity:[0,0,0]},[0,0,0],[0,0,0],{mass:1,inertia:[1,1,1],dt:0.01}),RangeError);
+assert.throws(()=>rigidBodyQuaternionStep({position:[0,0,0],velocity:[0,0,0],orientation:[1,0,0,0],angularVelocity:[0,0,0]},[0,0,0],[0,0,0],{mass:1,inertia:[1,1,1],dt:0.02}),RangeError);
+console.log("PASS quaternion rigid-body integration: normalized attitude, body-frame gyroscopic coupling, invalid quaternion and timestep guards.");
