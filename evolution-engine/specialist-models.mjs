@@ -149,3 +149,47 @@ export function evaluateBinaryClassifier({actual,predicted,threshold=0.5}={}){
  const precision=tp+fp?tp/(tp+fp):0,recall=tp+fn?tp/(tp+fn):0,f1=precision+recall?2*precision*recall/(precision+recall):0,accuracy=(tp+tn)/actual.length;
  return {count:actual.length,tp,tn,fp,fn,accuracy,precision,recall,f1,balancedAccuracy:((tp+fn?recall:0)+(tn+fp?tn/(tn+fp):0))/2,threshold,limitation:"metrics on supplied labels only; calibration and data-leakage prevention require separate probability and split provenance"};
 }
+
+/**
+ * One bounded rigid-body integration step.
+ * Convention: quaternion [w,x,y,z] maps body coordinates to world coordinates;
+ * angular velocity and applied torque are expressed in body coordinates.
+ * Diagonal body-frame inertia only; no external attitude constraints.
+ */
+export function rigidBodyQuaternionStep(state, force, torque, {mass,inertia,dt}={}) {
+  if (!state || typeof state !== "object") throw new TypeError("state must be an object");
+  vector(state.position,"position");
+  vector(state.velocity,"velocity");
+  vector(state.angularVelocity,"angularVelocity");
+  vector(force,"force");
+  vector(torque,"torque");
+  if (!Array.isArray(state.orientation) || state.orientation.length!==4) throw new TypeError("orientation must be quaternion [w,x,y,z]");
+  state.orientation.forEach((v,i)=>finite(v,"orientation["+i+"]"));
+  if (!Array.isArray(inertia) || inertia.length!==3) throw new TypeError("inertia must be a 3-vector");
+  finite(mass,"mass"); finite(dt,"dt"); inertia.forEach((v,i)=>finite(v,"inertia["+i+"]"));
+  if (mass<=0 || inertia.some(v=>v<=0) || dt<=0 || dt>0.01) throw new RangeError("positive mass/inertia and dt in (0,0.01] required");
+  const qn=norm(state.orientation);
+  if (qn<1e-12 || Math.abs(qn-1)>1e-3) throw new RangeError("orientation quaternion must be normalized within 1e-3");
+  const q=state.orientation.map(v=>v/qn);
+  const Iw=state.angularVelocity.map((v,i)=>inertia[i]*v);
+  const gyro=cross(state.angularVelocity,Iw);
+  const angularAcceleration=torque.map((v,i)=>(v-gyro[i])/inertia[i]);
+  const omega=state.angularVelocity.map((v,i)=>v+angularAcceleration[i]*dt);
+  const acceleration=force.map(v=>v/mass);
+  const velocity=state.velocity.map((v,i)=>v+acceleration[i]*dt);
+  const position=state.position.map((v,i)=>v+velocity[i]*dt);
+  const [w,x,y,z]=q, [ox,oy,oz]=omega;
+  // qdot = 1/2 q ⊗ [0, omega_body]; normalized explicit update.
+  const qdot=[
+    -x*ox-y*oy-z*oz,
+     w*ox+y*oz-z*oy,
+     w*oy+z*ox-x*oz,
+     w*oz+x*oy-y*ox
+  ];
+  const nextQ=q.map((v,i)=>v+0.5*dt*qdot[i]);
+  const nextNorm=norm(nextQ);
+  if (!Number.isFinite(nextNorm) || nextNorm<1e-12) throw new Error("quaternion integration became singular");
+  const orientation=nextQ.map(v=>v/nextNorm);
+  const rotationalEnergy=0.5*inertia.reduce((s,I,i)=>s+I*omega[i]**2,0);
+  return {position,velocity,orientation,angularVelocity:omega,acceleration,angularAcceleration,kineticEnergy:0.5*mass*dot(velocity,velocity)+rotationalEnergy,model:"semi-implicit translation + body-frame Euler rotational dynamics; diagonal inertia; normalized quaternion; bounded educational solver"};
+}
