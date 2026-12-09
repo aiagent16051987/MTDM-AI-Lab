@@ -180,15 +180,19 @@ export function rigidBodyQuaternionStep(state, force, torque, {mass,inertia,dt}=
   const acceleration=force.map(v=>v/mass);
   const velocity=state.velocity.map((v,i)=>v+acceleration[i]*dt);
   const position=state.position.map((v,i)=>v+velocity[i]*dt);
-  const [w,x,y,z]=q, [ox,oy,oz]=omega;
-  // qdot = 1/2 q ⊗ [0, omega_body]; normalized explicit update.
-  const qdot=[
-    -x*ox-y*oy-z*oz,
-     w*ox+y*oz-z*oy,
-     w*oy+z*ox-x*oz,
-     w*oz+x*oy-y*ox
+  const [w,x,y,z]=q;
+  // Exponential-map increment is exact for constant body-frame omega over this step.
+  const speed=norm(omega), halfAngle=0.5*speed*dt;
+  const scale=speed>1e-14?Math.sin(halfAngle)/speed:0.5*dt;
+  const dq=[Math.cos(halfAngle),omega[0]*scale,omega[1]*scale,omega[2]*scale];
+  const [dw,dx,dy,dz]=dq;
+  // Compose body-to-world attitude: q_next = q ⊗ dq_body.
+  const nextQ=[
+    w*dw-x*dx-y*dy-z*dz,
+    w*dx+x*dw+y*dz-z*dy,
+    w*dy-x*dz+y*dw+z*dx,
+    w*dz+x*dy-y*dx+z*dw
   ];
-  const nextQ=q.map((v,i)=>v+0.5*dt*qdot[i]);
   const nextNorm=norm(nextQ);
   if (!Number.isFinite(nextNorm) || nextNorm<1e-12) throw new Error("quaternion integration became singular");
   const orientation=nextQ.map(v=>v/nextNorm);
