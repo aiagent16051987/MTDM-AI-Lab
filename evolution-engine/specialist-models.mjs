@@ -5,8 +5,10 @@ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function rigidBody3DStep(state,force,torque,{mass,inertia,dt}={}){
  vector(state.position,"position");vector(state.velocity,"velocity");vector(state.angularVelocity,"angularVelocity");vector(force,"force");vector(torque,"torque");
- [mass,dt,...inertia].forEach((v,i)=>finite(v,"mass/dt/inertia["+i+"]"));
- if(!Array.isArray(inertia)||inertia.length!==3||mass<=0||dt<=0||dt>0.1||inertia.some(x=>x<=0))throw new RangeError("positive mass/inertia and dt in (0,0.1] required");
+ finite(mass,"mass");finite(dt,"dt");
+ if(!Array.isArray(inertia)||inertia.length!==3)throw new TypeError("inertia must be a 3-vector");
+ inertia.forEach((v,i)=>finite(v,"inertia["+i+"]"));
+ if(mass<=0||dt<=0||dt>0.1||inertia.some(x=>x<=0))throw new RangeError("positive mass/inertia and dt in (0,0.1] required");
  const acceleration=force.map(x=>x/mass),angularAcceleration=torque.map((x,i)=>x/inertia[i]);
  const velocity=state.velocity.map((v,i)=>v+acceleration[i]*dt),position=state.position.map((v,i)=>v+velocity[i]*dt);
  const angularVelocity=state.angularVelocity.map((v,i)=>v+angularAcceleration[i]*dt);
