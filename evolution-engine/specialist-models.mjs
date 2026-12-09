@@ -116,20 +116,52 @@ export function verifyGcodeStatic({gcode,profile={minX:0,maxX:220,minY:0,maxY:22
  if(typeof gcode!=="string"||gcode.length>200000)throw new RangeError("G-code must be text up to 200 kB");
  const keys=["minX","maxX","minY","maxY","minZ","maxZ","maxFeed","maxTemp"];keys.forEach(k=>finite(profile[k],"profile."+k));
  if(profile.minX>=profile.maxX||profile.minY>=profile.maxY||profile.minZ>=profile.maxZ||profile.maxFeed<=0||profile.maxTemp<=0)throw new RangeError("invalid machine profile");
- const allowed=new Set(["G0","G1","G90","G91","G92","M82","M83","M104","M109","M140","M190","M106","M107","M84","M400"]);
- let x=0,y=0,z=0,e=0,absolute=true,extruderAbsolute=true;const errors=[],commands=[];
- for(const [i,line] of gcode.split(/\r?\n/).entries()){const clean=line.split(";")[0].trim();if(!clean)continue;const code=clean.split(/\s+/)[0].toUpperCase();if(!allowed.has(code)){errors.push({line:i+1,reason:"command-not-allowlisted",code});continue;}
-  const args={};for(const token of clean.split(/\s+/).slice(1)){const m=token.match(/^([XYZEF SR])(-?(?:\d+\.?\d*|\.\d+))$/i);if(!m){errors.push({line:i+1,reason:"invalid-parameter",token});continue;}args[m[1].toUpperCase()]=Number(m[2]);}
-  if(code==="G90")absolute=true;else if(code==="G91")absolute=false;else if(code==="M82")extruderAbsolute=true;else if(code==="M83")extruderAbsolute=false;
-  if(["G0","G1"].includes(code)){const nx=args.X===undefined?x:absolute?args.X:x+args.X,ny=args.Y===undefined?y:absolute?args.Y:y+args.Y,nz=args.Z===undefined?z:absolute?args.Z:z+args.Z,ne=args.E===undefined?e:extruderAbsolute?args.E:e+args.E;
-   if([nx,ny,nz,ne].some(v=>!Number.isFinite(v))||nx<profile.minX||nx>profile.maxX||ny<profile.minY||ny>profile.maxY||nz<profile.minZ||nz>profile.maxZ||Math.abs(ne-e)>1000)errors.push({line:i+1,reason:"motion-or-extrusion-out-of-bounds"});
+ // G92 is deliberately excluded until coordinate-reset semantics are implemented.
+ const allowed=new Set(["G0","G1","G90","G91","M82","M83","M104","M109","M140","M190","M106","M107","M84","M400"]);
+ const parametersByCommand={
+  G0:new Set(["X","Y","Z","E","F"]),G1:new Set(["X","Y","Z","E","F"]),
+  G90:new Set(),G91:new Set(),M82:new Set(),M83:new Set(),
+  M104:new Set(["S"]),M109:new Set(["S","R"]),M140:new Set(["S"]),M190:new Set(["S"]),
+  M106:new Set(["S"]),M107:new Set(),M84:new Set(),M400:new Set()
+ };
+ let x=0,y=0,z=0,e=0,absolute=true,extruderAbsolute=true;
+ const errors=[],commands=[];
+ for(const [i,line] of gcode.split(/\r?\n/).entries()){
+  const clean=line.split(";")[0].trim();if(!clean)continue;
+  const tokens=clean.split(/\s+/),code=tokens[0].toUpperCase();
+  if(!allowed.has(code)){errors.push({line:i+1,reason:"command-not-allowlisted",code});continue;}
+  const args={};
+  for(const token of tokens.slice(1)){
+   const match=token.match(/^([A-Z])(-?(?:\d+\.?\d*|\.\d+))$/i);
+   if(!match){errors.push({line:i+1,reason:"invalid-parameter",token});continue;}
+   const key=match[1].toUpperCase(),value=Number(match[2]);
+   if(Object.hasOwn(args,key)){errors.push({line:i+1,reason:"duplicate-parameter",parameter:key});continue;}
+   if(!parametersByCommand[code].has(key)){errors.push({line:i+1,reason:"parameter-not-allowed-for-command",parameter:key,code});continue;}
+   if(!Number.isFinite(value)){errors.push({line:i+1,reason:"non-finite-parameter",parameter:key});continue;}
+   args[key]=value;
+  }
+  if(code==="G90")absolute=true;
+  else if(code==="G91")absolute=false;
+  else if(code==="M82")extruderAbsolute=true;
+  else if(code==="M83")extruderAbsolute=false;
+  if(code==="G0"||code==="G1"){
+   const nx=args.X===undefined?x:(absolute?args.X:x+args.X);
+   const ny=args.Y===undefined?y:(absolute?args.Y:y+args.Y);
+   const nz=args.Z===undefined?z:(absolute?args.Z:z+args.Z);
+   const ne=args.E===undefined?e:(extruderAbsolute?args.E:e+args.E);
+   if([nx,ny,nz,ne].some(v=>!Number.isFinite(v))||nx<profile.minX||nx>profile.maxX||ny<profile.minY||ny>profile.maxY||nz<profile.minZ||nz>profile.maxZ||Math.abs(ne-e)>1000)
+    errors.push({line:i+1,reason:"motion-or-extrusion-out-of-bounds"});
    if(args.F!==undefined&&(args.F<=0||args.F>profile.maxFeed))errors.push({line:i+1,reason:"feedrate-out-of-bounds"});
    x=nx;y=ny;z=nz;e=ne;
   }
-  if(["M104","M109","M140","M190"].includes(code)){const temp=args.S??args.R;if(temp!==undefined&&(temp<0||temp>profile.maxTemp))errors.push({line:i+1,reason:"temperature-out-of-bounds"});}
+  if(["M104","M109","M140","M190"].includes(code)){
+   const temp=args.S??args.R;
+   if(temp!==undefined&&(temp<0||temp>profile.maxTemp))errors.push({line:i+1,reason:"temperature-out-of-bounds"});
+  }
+  if(code==="M106"&&args.S!==undefined&&(args.S<0||args.S>255))errors.push({line:i+1,reason:"fan-speed-out-of-bounds"});
   commands.push({line:i+1,code});
  }
- return {valid:errors.length===0,errors,commands,finalPosition:{x,y,z},hardwareExecution:false,limitation:"static allowlist and bounds check only; not firmware-specific certification or execution"};
+ return {valid:errors.length===0,errors,commands,finalPosition:{x,y,z},hardwareExecution:false,limitation:"static allowlist and profile-bounds check only; unsupported commands fail closed; not firmware-specific certification or execution"};
 }
 export function thermalStress1D({initialTemperature,ambientTemperature,heatInput,conductivity,area,length,expansionCoefficient,youngsModulus,dt,steps=100}={}){
  [initialTemperature,ambientTemperature,heatInput,conductivity,area,length,expansionCoefficient,youngsModulus,dt].forEach((v,i)=>finite(v,"thermal parameter "+i));
