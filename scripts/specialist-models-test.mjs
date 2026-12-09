@@ -23,6 +23,9 @@ console.log("PASS 15 bounded specialist workstream models: 3D rigid-body, contac
 const qStep=rigidBodyQuaternionStep({position:[0,0,0],velocity:[0,0,0],orientation:[1,0,0,0],angularVelocity:[0,0,1]},[0,0,0],[0,0,0],{mass:1,inertia:[1,1,1],dt:0.01});
 assert.ok(Math.abs(Math.hypot(...qStep.orientation)-1)<1e-12);
 assert.ok(qStep.orientation[3]>0 && qStep.orientation[0]<1);
+assert.ok(Math.abs(qStep.orientation[0]-Math.cos(0.005))<1e-12);
+assert.ok(Math.abs(qStep.orientation[3]-Math.sin(0.005))<1e-12);
+assert.throws(()=>rigidBody3DStep({position:[0,0,0],velocity:[0,0,0],angularVelocity:[0,0,0]},[0,0,0],[0,0,0],{mass:1,dt:0.01}),TypeError);
 assert.deepEqual(qStep.position,[0,0,0]);
 const gyroStep=rigidBodyQuaternionStep({position:[0,0,0],velocity:[0,0,0],orientation:[1,0,0,0],angularVelocity:[1,1,0]},[0,0,0],[0,0,0],{mass:1,inertia:[1,2,3],dt:0.001});
 assert.ok(Math.abs(gyroStep.angularAcceleration[2]+1/3)<1e-12);
