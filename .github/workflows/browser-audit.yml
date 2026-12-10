@@ -2,7 +2,7 @@ name: MTDM AI Lab Browser Audit
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/specialist-task-evaluation-v2]
   workflow_dispatch:
 
 permissions:
