@@ -13,6 +13,12 @@ const vertices=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]]
 const mesh=validateTriangleMesh({vertices,faces});assert.equal(mesh.valid,true);assert.equal(mesh.watertight,true);assert.ok(sliceTriangleMeshZ({vertices,faces,z:0.5}).segmentCount>0);
 assert.equal(verifyGcodeStatic({gcode:"G90\nG1 X10 Y10 Z0.2 F1200\nM104 S200"}).valid,true);
 assert.equal(verifyGcodeStatic({gcode:"G1 X999 F1200"}).valid,false);assert.equal(verifyGcodeStatic({gcode:"M999"}).valid,false);
+assert.equal(verifyGcodeStatic({gcode:"G92 X0"}).valid,false);
+assert.equal(verifyGcodeStatic({gcode:"G1 X10 Q5"}).valid,false);
+assert.equal(verifyGcodeStatic({gcode:"G1 X10 X20"}).valid,false);
+assert.equal(verifyGcodeStatic({gcode:"M104 X20"}).valid,false);
+assert.equal(verifyGcodeStatic({gcode:"M106 S300"}).valid,false);
+assert.equal(verifyGcodeStatic({gcode:"G91\\nG1 X10\\nG90\\nG1 X20"}).finalPosition.x,20);
 const thermal=thermalStress1D({initialTemperature:100,ambientTemperature:20,heatInput:0,conductivity:10,area:1,length:1,expansionCoefficient:1e-5,youngsModulus:1e9,dt:0.01,steps:10});assert.ok(Number.isFinite(thermal.finalThermalStress));
 assert.deepEqual(conv2dValid([[1,2,3],[4,5,6],[7,8,9]],[[1,0],[0,1]]),[[6,8],[12,14]]);
 const metrics=evaluateBinaryClassifier({actual:[1,1,0,0],predicted:[1,0,1,0]});assert.equal(metrics.tp,1);assert.equal(metrics.fp,1);assert.equal(metrics.fn,1);assert.equal(metrics.tn,1);assert.equal(metrics.f1,0.5);
