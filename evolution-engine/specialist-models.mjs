@@ -5,8 +5,10 @@ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function rigidBody3DStep(state,force,torque,{mass,inertia,dt}={}){
  vector(state.position,"position");vector(state.velocity,"velocity");vector(state.angularVelocity,"angularVelocity");vector(force,"force");vector(torque,"torque");
- [mass,dt,...inertia].forEach((v,i)=>finite(v,"mass/dt/inertia["+i+"]"));
- if(!Array.isArray(inertia)||inertia.length!==3||mass<=0||dt<=0||dt>0.1||inertia.some(x=>x<=0))throw new RangeError("positive mass/inertia and dt in (0,0.1] required");
+ finite(mass,"mass");finite(dt,"dt");
+ if(!Array.isArray(inertia)||inertia.length!==3)throw new TypeError("inertia must be a 3-vector");
+ inertia.forEach((v,i)=>finite(v,"inertia["+i+"]"));
+ if(mass<=0||dt<=0||dt>0.1||inertia.some(x=>x<=0))throw new RangeError("positive mass/inertia and dt in (0,0.1] required");
  const acceleration=force.map(x=>x/mass),angularAcceleration=torque.map((x,i)=>x/inertia[i]);
  const velocity=state.velocity.map((v,i)=>v+acceleration[i]*dt),position=state.position.map((v,i)=>v+velocity[i]*dt);
  const angularVelocity=state.angularVelocity.map((v,i)=>v+angularAcceleration[i]*dt);
@@ -100,7 +102,7 @@ export function validateTriangleMesh({vertices,faces,maxVertices=50000,maxFaces=
   for(let j=0;j<3;j++){const u=f[j],v=f[(j+1)%3],key=Math.min(u,v)+":"+Math.max(u,v),direction=u<v?1:-1;const e=edges.get(key)||{count:0,balance:0};e.count++;e.balance+=direction;edges.set(key,e);used.add(u);}
  }
  const boundaryEdges=[...edges.values()].filter(e=>e.count===1).length,nonManifoldEdges=[...edges.values()].filter(e=>e.count>2).length,inconsistentWinding=[...edges.values()].filter(e=>e.count===2&&e.balance!==0).length;
- return {valid:nonManifoldEdges===0,watertight:boundaryEdges===0&&nonManifoldEdges===0,vertices:vertices.length,faces:faces.length,unusedVertices:vertices.length-used.size,boundaryEdges,nonManifoldEdges,inconsistentWinding,bounds:[0,1,2].map(k=>[Math.min(...vertices.map(v=>v[k])),Math.max(...vertices.map(v=>v[k]))]),limitation:"topology and degeneracy checks; no geometric self-intersection test"};
+ return {valid:nonManifoldEdges===0&&inconsistentWinding===0,watertight:boundaryEdges===0&&nonManifoldEdges===0,consistentlyOriented:inconsistentWinding===0,vertices:vertices.length,faces:faces.length,unusedVertices:vertices.length-used.size,boundaryEdges,nonManifoldEdges,inconsistentWinding,bounds:[0,1,2].map(k=>[Math.min(...vertices.map(v=>v[k])),Math.max(...vertices.map(v=>v[k]))]),limitation:"topology, winding and degeneracy checks; no geometric self-intersection test"};
 }
 export function sliceTriangleMeshZ({vertices,faces,z}={}){
  finite(z,"slice z");const mesh=validateTriangleMesh({vertices,faces}),segments=[];
@@ -114,20 +116,52 @@ export function verifyGcodeStatic({gcode,profile={minX:0,maxX:220,minY:0,maxY:22
  if(typeof gcode!=="string"||gcode.length>200000)throw new RangeError("G-code must be text up to 200 kB");
  const keys=["minX","maxX","minY","maxY","minZ","maxZ","maxFeed","maxTemp"];keys.forEach(k=>finite(profile[k],"profile."+k));
  if(profile.minX>=profile.maxX||profile.minY>=profile.maxY||profile.minZ>=profile.maxZ||profile.maxFeed<=0||profile.maxTemp<=0)throw new RangeError("invalid machine profile");
- const allowed=new Set(["G0","G1","G90","G91","G92","M82","M83","M104","M109","M140","M190","M106","M107","M84","M400"]);
- let x=0,y=0,z=0,e=0,absolute=true,extruderAbsolute=true;const errors=[],commands=[];
- for(const [i,line] of gcode.split(/\r?\n/).entries()){const clean=line.split(";")[0].trim();if(!clean)continue;const code=clean.split(/\s+/)[0].toUpperCase();if(!allowed.has(code)){errors.push({line:i+1,reason:"command-not-allowlisted",code});continue;}
-  const args={};for(const token of clean.split(/\s+/).slice(1)){const m=token.match(/^([XYZEF SR])(-?(?:\d+\.?\d*|\.\d+))$/i);if(!m){errors.push({line:i+1,reason:"invalid-parameter",token});continue;}args[m[1].toUpperCase()]=Number(m[2]);}
-  if(code==="G90")absolute=true;else if(code==="G91")absolute=false;else if(code==="M82")extruderAbsolute=true;else if(code==="M83")extruderAbsolute=false;
-  if(["G0","G1"].includes(code)){const nx=args.X===undefined?x:absolute?args.X:x+args.X,ny=args.Y===undefined?y:absolute?args.Y:y+args.Y,nz=args.Z===undefined?z:absolute?args.Z:z+args.Z,ne=args.E===undefined?e:extruderAbsolute?args.E:e+args.E;
-   if([nx,ny,nz,ne].some(v=>!Number.isFinite(v))||nx<profile.minX||nx>profile.maxX||ny<profile.minY||ny>profile.maxY||nz<profile.minZ||nz>profile.maxZ||Math.abs(ne-e)>1000)errors.push({line:i+1,reason:"motion-or-extrusion-out-of-bounds"});
+ // G92 is deliberately excluded until coordinate-reset semantics are implemented.
+ const allowed=new Set(["G0","G1","G90","G91","M82","M83","M104","M109","M140","M190","M106","M107","M84","M400"]);
+ const parametersByCommand={
+  G0:new Set(["X","Y","Z","E","F"]),G1:new Set(["X","Y","Z","E","F"]),
+  G90:new Set(),G91:new Set(),M82:new Set(),M83:new Set(),
+  M104:new Set(["S"]),M109:new Set(["S","R"]),M140:new Set(["S"]),M190:new Set(["S"]),
+  M106:new Set(["S"]),M107:new Set(),M84:new Set(),M400:new Set()
+ };
+ let x=0,y=0,z=0,e=0,absolute=true,extruderAbsolute=true;
+ const errors=[],commands=[];
+ for(const [i,line] of gcode.split(/\r?\n/).entries()){
+  const clean=line.split(";")[0].trim();if(!clean)continue;
+  const tokens=clean.split(/\s+/),code=tokens[0].toUpperCase();
+  if(!allowed.has(code)){errors.push({line:i+1,reason:"command-not-allowlisted",code});continue;}
+  const args={};
+  for(const token of tokens.slice(1)){
+   const match=token.match(/^([A-Z])(-?(?:\d+\.?\d*|\.\d+))$/i);
+   if(!match){errors.push({line:i+1,reason:"invalid-parameter",token});continue;}
+   const key=match[1].toUpperCase(),value=Number(match[2]);
+   if(Object.hasOwn(args,key)){errors.push({line:i+1,reason:"duplicate-parameter",parameter:key});continue;}
+   if(!parametersByCommand[code].has(key)){errors.push({line:i+1,reason:"parameter-not-allowed-for-command",parameter:key,code});continue;}
+   if(!Number.isFinite(value)){errors.push({line:i+1,reason:"non-finite-parameter",parameter:key});continue;}
+   args[key]=value;
+  }
+  if(code==="G90")absolute=true;
+  else if(code==="G91")absolute=false;
+  else if(code==="M82")extruderAbsolute=true;
+  else if(code==="M83")extruderAbsolute=false;
+  if(code==="G0"||code==="G1"){
+   const nx=args.X===undefined?x:(absolute?args.X:x+args.X);
+   const ny=args.Y===undefined?y:(absolute?args.Y:y+args.Y);
+   const nz=args.Z===undefined?z:(absolute?args.Z:z+args.Z);
+   const ne=args.E===undefined?e:(extruderAbsolute?args.E:e+args.E);
+   if([nx,ny,nz,ne].some(v=>!Number.isFinite(v))||nx<profile.minX||nx>profile.maxX||ny<profile.minY||ny>profile.maxY||nz<profile.minZ||nz>profile.maxZ||Math.abs(ne-e)>1000)
+    errors.push({line:i+1,reason:"motion-or-extrusion-out-of-bounds"});
    if(args.F!==undefined&&(args.F<=0||args.F>profile.maxFeed))errors.push({line:i+1,reason:"feedrate-out-of-bounds"});
    x=nx;y=ny;z=nz;e=ne;
   }
-  if(["M104","M109","M140","M190"].includes(code)){const temp=args.S??args.R;if(temp!==undefined&&(temp<0||temp>profile.maxTemp))errors.push({line:i+1,reason:"temperature-out-of-bounds"});}
+  if(["M104","M109","M140","M190"].includes(code)){
+   const temp=args.S??args.R;
+   if(temp!==undefined&&(temp<0||temp>profile.maxTemp))errors.push({line:i+1,reason:"temperature-out-of-bounds"});
+  }
+  if(code==="M106"&&args.S!==undefined&&(args.S<0||args.S>255))errors.push({line:i+1,reason:"fan-speed-out-of-bounds"});
   commands.push({line:i+1,code});
  }
- return {valid:errors.length===0,errors,commands,finalPosition:{x,y,z},hardwareExecution:false,limitation:"static allowlist and bounds check only; not firmware-specific certification or execution"};
+ return {valid:errors.length===0,errors,commands,finalPosition:{x,y,z},hardwareExecution:false,limitation:"static allowlist and profile-bounds check only; unsupported commands fail closed; not firmware-specific certification or execution"};
 }
 export function thermalStress1D({initialTemperature,ambientTemperature,heatInput,conductivity,area,length,expansionCoefficient,youngsModulus,dt,steps=100}={}){
  [initialTemperature,ambientTemperature,heatInput,conductivity,area,length,expansionCoefficient,youngsModulus,dt].forEach((v,i)=>finite(v,"thermal parameter "+i));
@@ -148,4 +182,52 @@ export function evaluateBinaryClassifier({actual,predicted,threshold=0.5}={}){
  let tp=0,tn=0,fp=0,fn=0;for(let i=0;i<actual.length;i++){if(![0,1].includes(actual[i])||![0,1].includes(predicted[i]))throw new TypeError("labels must be binary");if(actual[i]===1&&predicted[i]===1)tp++;else if(actual[i]===0&&predicted[i]===0)tn++;else if(actual[i]===0)fp++;else fn++;}
  const precision=tp+fp?tp/(tp+fp):0,recall=tp+fn?tp/(tp+fn):0,f1=precision+recall?2*precision*recall/(precision+recall):0,accuracy=(tp+tn)/actual.length;
  return {count:actual.length,tp,tn,fp,fn,accuracy,precision,recall,f1,balancedAccuracy:((tp+fn?recall:0)+(tn+fp?tn/(tn+fp):0))/2,threshold,limitation:"metrics on supplied labels only; calibration and data-leakage prevention require separate probability and split provenance"};
+}
+
+/**
+ * One bounded rigid-body integration step.
+ * Convention: quaternion [w,x,y,z] maps body coordinates to world coordinates;
+ * angular velocity and applied torque are expressed in body coordinates.
+ * Diagonal body-frame inertia only; no external attitude constraints.
+ */
+export function rigidBodyQuaternionStep(state, force, torque, {mass,inertia,dt}={}) {
+  if (!state || typeof state !== "object") throw new TypeError("state must be an object");
+  vector(state.position,"position");
+  vector(state.velocity,"velocity");
+  vector(state.angularVelocity,"angularVelocity");
+  vector(force,"force");
+  vector(torque,"torque");
+  if (!Array.isArray(state.orientation) || state.orientation.length!==4) throw new TypeError("orientation must be quaternion [w,x,y,z]");
+  state.orientation.forEach((v,i)=>finite(v,"orientation["+i+"]"));
+  if (!Array.isArray(inertia) || inertia.length!==3) throw new TypeError("inertia must be a 3-vector");
+  finite(mass,"mass"); finite(dt,"dt"); inertia.forEach((v,i)=>finite(v,"inertia["+i+"]"));
+  if (mass<=0 || inertia.some(v=>v<=0) || dt<=0 || dt>0.01) throw new RangeError("positive mass/inertia and dt in (0,0.01] required");
+  const qn=norm(state.orientation);
+  if (qn<1e-12 || Math.abs(qn-1)>1e-3) throw new RangeError("orientation quaternion must be normalized within 1e-3");
+  const q=state.orientation.map(v=>v/qn);
+  const Iw=state.angularVelocity.map((v,i)=>inertia[i]*v);
+  const gyro=cross(state.angularVelocity,Iw);
+  const angularAcceleration=torque.map((v,i)=>(v-gyro[i])/inertia[i]);
+  const omega=state.angularVelocity.map((v,i)=>v+angularAcceleration[i]*dt);
+  const acceleration=force.map(v=>v/mass);
+  const velocity=state.velocity.map((v,i)=>v+acceleration[i]*dt);
+  const position=state.position.map((v,i)=>v+velocity[i]*dt);
+  const [w,x,y,z]=q;
+  // Exponential-map increment is exact for constant body-frame omega over this step.
+  const speed=norm(omega), halfAngle=0.5*speed*dt;
+  const scale=speed>1e-14?Math.sin(halfAngle)/speed:0.5*dt;
+  const dq=[Math.cos(halfAngle),omega[0]*scale,omega[1]*scale,omega[2]*scale];
+  const [dw,dx,dy,dz]=dq;
+  // Compose body-to-world attitude: q_next = q ⊗ dq_body.
+  const nextQ=[
+    w*dw-x*dx-y*dy-z*dz,
+    w*dx+x*dw+y*dz-z*dy,
+    w*dy-x*dz+y*dw+z*dx,
+    w*dz+x*dy-y*dx+z*dw
+  ];
+  const nextNorm=norm(nextQ);
+  if (!Number.isFinite(nextNorm) || nextNorm<1e-12) throw new Error("quaternion integration became singular");
+  const orientation=nextQ.map(v=>v/nextNorm);
+  const rotationalEnergy=0.5*inertia.reduce((s,I,i)=>s+I*omega[i]**2,0);
+  return {position,velocity,orientation,angularVelocity:omega,acceleration,angularAcceleration,kineticEnergy:0.5*mass*dot(velocity,velocity)+rotationalEnergy,model:"semi-implicit translation + body-frame Euler rotational dynamics; diagonal inertia; normalized quaternion; bounded educational solver"};
 }

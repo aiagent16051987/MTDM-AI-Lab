@@ -1,7 +1,7 @@
 name: MTDM Self Assessment
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/specialist-task-evaluation-v2]
   workflow_dispatch:
   schedule:
     - cron: "17 5 * * 1"
