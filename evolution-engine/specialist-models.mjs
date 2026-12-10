@@ -102,7 +102,7 @@ export function validateTriangleMesh({vertices,faces,maxVertices=50000,maxFaces=
   for(let j=0;j<3;j++){const u=f[j],v=f[(j+1)%3],key=Math.min(u,v)+":"+Math.max(u,v),direction=u<v?1:-1;const e=edges.get(key)||{count:0,balance:0};e.count++;e.balance+=direction;edges.set(key,e);used.add(u);}
  }
  const boundaryEdges=[...edges.values()].filter(e=>e.count===1).length,nonManifoldEdges=[...edges.values()].filter(e=>e.count>2).length,inconsistentWinding=[...edges.values()].filter(e=>e.count===2&&e.balance!==0).length;
- return {valid:nonManifoldEdges===0,watertight:boundaryEdges===0&&nonManifoldEdges===0,vertices:vertices.length,faces:faces.length,unusedVertices:vertices.length-used.size,boundaryEdges,nonManifoldEdges,inconsistentWinding,bounds:[0,1,2].map(k=>[Math.min(...vertices.map(v=>v[k])),Math.max(...vertices.map(v=>v[k]))]),limitation:"topology and degeneracy checks; no geometric self-intersection test"};
+ return {valid:nonManifoldEdges===0&&inconsistentWinding===0,watertight:boundaryEdges===0&&nonManifoldEdges===0,consistentlyOriented:inconsistentWinding===0,vertices:vertices.length,faces:faces.length,unusedVertices:vertices.length-used.size,boundaryEdges,nonManifoldEdges,inconsistentWinding,bounds:[0,1,2].map(k=>[Math.min(...vertices.map(v=>v[k])),Math.max(...vertices.map(v=>v[k]))]),limitation:"topology, winding and degeneracy checks; no geometric self-intersection test"};
 }
 export function sliceTriangleMeshZ({vertices,faces,z}={}){
  finite(z,"slice z");const mesh=validateTriangleMesh({vertices,faces}),segments=[];
