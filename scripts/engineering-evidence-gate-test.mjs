@@ -38,6 +38,27 @@ try {
   assert.equal(pass.releaseEligible, true);
   assert.equal(pass.replayedVectors, 2);
   assert.deepEqual(pass.blockers, []);
+  const multiTermCandidate = {
+    ...candidate,
+    outputs: [
+      { name: "sum", unit: "unit", expression: { op: "add", args: [{ param: "voltage" }, 2, 3, 4] } },
+      { name: "product", unit: "unit", expression: { op: "mul", args: [{ param: "voltage" }, 2, 3] } }
+    ],
+    verification: [
+      { input: {}, expected: { sum: 21, product: 72 } },
+      { input: { voltage: 2 }, expected: { sum: 11, product: 12 } }
+    ]
+  };
+  const multiTermReplay = evaluateEngineeringEvidence(multiTermCandidate, { evidenceRoot: root });
+  assert.equal(multiTermReplay.releaseEligible, true);
+  assert.equal(multiTermReplay.replayedVectors, 2);
+  assert.deepEqual(multiTermReplay.blockers, []);
+  const badMultiTermReplay = evaluateEngineeringEvidence({
+    ...multiTermCandidate,
+    verification: [{ input: {}, expected: { sum: 999, product: 72 } }, multiTermCandidate.verification[1]]
+  }, { evidenceRoot: root });
+  assert.ok(badMultiTermReplay.blockers.includes("numerical-replay-mismatch:0:sum"));
+  assert.equal(badMultiTermReplay.replayedVectors, 2, "replay count currently counts evaluated vectors, including mismatches");
   const noSources = evaluateEngineeringEvidence({ ...candidate, evidenceSources: [] }, { evidenceRoot: root });
   assert.ok(noSources.blockers.includes("at-least-two-independent-authoritative-evidence-sources-required"));
   const summaryOnly = evaluateEngineeringEvidence({ ...candidate, evidenceSources: candidate.evidenceSources.map(source => ({ ...source, artifactKind: "source-summary" })) }, { evidenceRoot: root });
