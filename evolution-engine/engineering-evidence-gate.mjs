@@ -23,13 +23,14 @@ function evaluateAst(node, input, depth = 0) {
   }
   if (!OPS.has(node.op) || !Array.isArray(node.args)) throw new Error("unsupported-expression-operation");
   const args = node.args.map(value => evaluateAst(value, input, depth + 1));
-  if ((["sqrt", "abs"].includes(node.op) && args.length !== 1) ||
-      (!["sqrt", "abs", "min", "max"].includes(node.op) && args.length !== 2) ||
-      (["min", "max"].includes(node.op) && (args.length < 1 || args.length > 16))) throw new Error("invalid-expression-arity");
+  const variadic = ["add", "mul", "min", "max"].includes(node.op);
+  const minimumArity = variadic ? 2 : (["sqrt", "abs"].includes(node.op) ? 1 : 2);
+  const maximumArity = variadic ? 16 : minimumArity;
+  if (args.length < minimumArity || args.length > maximumArity) throw new Error("invalid-expression-arity");
   switch (node.op) {
-    case "add": return args[0] + args[1];
+    case "add": return args.reduce((sum, value) => sum + value, 0);
     case "sub": return args[0] - args[1];
-    case "mul": return args[0] * args[1];
+    case "mul": return args.reduce((product, value) => product * value, 1);
     case "div": return args[0] / args[1];
     case "sqrt": return Math.sqrt(args[0]);
     case "pow": return Math.pow(args[0], args[1]);
